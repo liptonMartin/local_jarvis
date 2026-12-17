@@ -121,7 +121,7 @@ Run the read-only check from the project root in an interactive Windows session.
 powershell.exe -NoProfile -NonInteractive -File .\src\jarvis\defaults\yandex_music.ps1 -Inspect
 ```
 
-The cold URI is authorized only on build `5.132.0.r22696840`. The Liked action needs the renderer document exposed by `--enable-features=UiaProvider --force-renderer-accessibility=complete`. The separate executor adds those flags when it starts a cold client. A client started normally can lack that document. A cold URI trial also reproduced a client state where Collection was unresponsive even after the window restored. A normal restart with the flags and without the URI restored the tested Liked path. [S11 evidence](docs/MUSIC_RESEARCH.md#executor-verification--2026-12-17)
+The cold URI is restricted to build `5.132.0.r22696840`. The executor adds `--enable-features=UiaProvider --force-renderer-accessibility=complete` at cold launch. Liked needs this renderer access and a responsive Collection page. The URI starts playback but can leave Collection unresponsive. The My Wave button preserved navigation in a prepared window, and its cold broker trial timed out. [S11 evidence](docs/MUSIC_RESEARCH.md#my-wave-button-qualification--2026-12-17)
 
 ## Run the S1 offline speech probe on Windows
 
