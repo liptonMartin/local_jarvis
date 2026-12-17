@@ -32,3 +32,12 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 D124 verified warm resume. D129 sets the updated scope. D131 verifies audible addressed Next and competing-player isolation. D137 verifies audible Liked playback. The executor and voice routing are implemented in D141–D142. D149 replaces cold URI startup with the verified My Wave page control. D150 closes S11 after a successful executor run from the closed client through My Wave, Liked and final pause. The signed-in client was already prepared. Sign-in and network-loss trials were outside the closing run.
 
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)
+
+## Second-release revision under review
+
+S11 provides the qualified music executor (D150). The proposed release adds local audible acknowledgement and broader local intent recognition on top of that work (D151–D152).
+
+- Keep Vosk as the standard recognizer, GigaAM-v4 in the comparison path and Piper for speech output.
+- Measure an owner-approved random local acknowledgement on an isolated wake. Keep the continuation decision so a question attached to the wake goes straight to dialogue.
+- Route complete music commands after an attached wake or in the listening turn opened by an isolated wake. Start a short local acknowledgement before dispatch. Verify the addressed action and report failure if playback cannot be confirmed.
+- Confirm the host, the generic command default, explicit playback targets, phrase coverage, and acknowledgement wording with the owner. Keep offline checks for quoted, negated and ambiguous commands and require consent for live audio verification.

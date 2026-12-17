@@ -206,6 +206,13 @@ Chat H · accepted MVP, separate request
 
 **S11 exit · 2026-12-17.** D149–D150 replace the URI startup and close S11. One Realtek run through `execute_music` confirmed cold My Wave at 11.361 s, Liked at 8.197 s in the same PID and window with a changed item, and final Paused. `-Inspect` confirmed zero client processes and exact sessions before the run and one exact Paused session afterward. The Windows adapter fixture and the full 149-test offline suite passed. The next unchecked feature is S12, when requested. [Evidence](MUSIC_RESEARCH.md#closed-client-to-liked-executor-run--2026-12-17) · [Chat I](CHATS.md#chat-i)
 
+## Second-release design checkpoint · 2026-12-17
+
+- [ ] Confirm D151–D152 with the owner and agree on the phrase pool, music command behavior and host scope. Continue Chat H on Codex Harness, 6.2 Sol at Medium.
+- [ ] After confirmation, specify and implement the acknowledgement, intent routing and acceptance cases. Keep S11 executor evidence as the baseline.
+
+Verified the clean S11 worktree at `5b1cd16`, its voice routing and the recorded D150 results against the repository. No live tests or runtime changes in this design round. Next unchecked item is the owner design round. [Draft roadmap](ROADMAP.md#second-release-revision-under-review) · [Resume prompt](CHATS.md#chat-h--second-release-design)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8
