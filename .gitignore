@@ -36,6 +36,13 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
+# Scratch left by interrupted local pip builds
+/pip-build-env-*/
+/pip-build-tracker-*/
+/pip-install-*/
+/pip-metadata-*/
+/pip-unpack-*/
+
 # Unit test / coverage reports
 htmlcov/
 .tox/
@@ -221,3 +228,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Jarvis's DPAPI-protected sign-in state
+/.jarvis-local/
+/config.local.yaml
+
+# Isolated S1 speech probe environment
+/.venv-s1/
+
+# Isolated S2 standard-library reproduction environment
+/.venv-s2/
+
+# Local IDE state
+/.idea/

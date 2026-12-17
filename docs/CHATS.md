@@ -14,7 +14,7 @@ Codex Harness offers 6.2 Sol and 6.3 Astra, with Low, Medium, High and higher ef
 | Independent, bounded subagent work | 6.2 Sol or a lighter available option | Low |
 | Debugging with a specific unresolved blocker | 6.2 Sol or 6.3 Astra | High or above as needed |
 
-Delegate independent work with focused inputs. The main session verifies results and commits completed changes locally. Publishing requires an explicit request.
+Delegate independent work with focused inputs. The main session verifies results and makes a local commit after each coherent step so its development history is visible. Publishing requires an explicit request.
 
 Use this Codex chat to resume S10.3. Open a fresh chat at a natural block boundary or when context becomes difficult to use, with the current handoff and prompt. Avoid repeating verified live calls when fixtures cover the same behavior. A new chat does not reset usage limits.
 

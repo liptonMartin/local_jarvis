@@ -150,6 +150,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Workflow checkpoint · 2026-12-17.** D108 sets the current handoff to **Codex Harness · 6.2 Sol · Medium**, with lighter Low-effort subagents for independent work and local Git commits. The next unchecked work remains S10.3. [Next prompt](CHATS.md#chat-g).
 
+**Local history checkpoint · 2026-12-17.** D109 records a local commit for each coherent, verified development step. Existing OAuth, voice runtime and acceptance tooling are grouped in current baseline commits. S10.3 remains open. [Next prompt](CHATS.md#chat-g).
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request
