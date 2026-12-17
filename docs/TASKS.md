@@ -156,6 +156,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Full offline suite · 2026-12-17.** The plain S1 environment failed full discovery because PyJWT is installed in the separate S0 environment. With `PYTHONPATH=src;.;.venv/Lib/site-packages`, `.venv-s1\Scripts\python.exe -X utf8 -m unittest discover -s tests` passed all 138 tests. Explicit OAuth and speech imports passed with the same environment (D112). Live checks are still pending.
 
+**Four-window live checkpoint · 2026-12-17.** M2 passed with one exact question, three drained phrases, 142 reported plan tokens and owner-confirmed full playback with no greeting. M5 Escape passed, with an undrained buffer stop and owner-confirmed audible interruption. The owner was about two metres away with music for M4, but missed the speaking cue in that trial and in M5 voice. Both remain open. Verified the four sanitized logs for counts, drains, stop/reset order and shutdown. **HOLD.** Next unchecked work is two local voice-overlap checks with a clearer cue after fresh audio consent (D113). Continue here on 6.2 Sol at Medium. [Live evidence](BENCHMARKS.md#four-consented-windows--2026-12-17) · [Next prompt](CHATS.md#chat-g).
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request

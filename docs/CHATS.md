@@ -55,7 +55,7 @@ The current live checks are tracked under Chat G.
 **S9–S10 · S10.3 is open.** Continue in the current Codex Harness chat on 6.2 Sol at Medium effort. The [handoff](CONTEXT.md) records the remaining checks and [ACCEPTANCE](ACCEPTANCE.md) holds the evidence. The release verdict is **HOLD**.
 
 ```text
-Продолжи S10.3 по docs/CONTEXT.md и docs/ACCEPTANCE.md с D110–D111. Офлайн-диагностика завершена. После согласия на звук и микрофон проверь только полный ответ M2, продолжение M4 с двух метров и голосовой выход и Escape в M5 во время звучащей фразы. Для M2 используй максимум один запрос по подписке после подтверждения, что платные кредиты отключены или недоступны и баланс равен нулю. Сохрани «Джарвис», обе ветки сравнения и отдельную задачу D95.
+Продолжи S10.3 по docs/CONTEXT.md и docs/ACCEPTANCE.md с D113. M2 и Escape во время звучащей фразы подтверждены. Подготовь ясный момент для команды и после моего согласия на звук и микрофон проверь два локальных сценария: M4 «Стоп, давай короче» с двух метров при умеренной музыке и M5 «Джарвис, отбой» во время звучащей фразы. Сохрани «Джарвис», обе ветки сравнения и отдельную задачу D95.
 ```
 
 ## Chat H

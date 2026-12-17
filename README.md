@@ -217,7 +217,7 @@ The S10 audit and S10.3 evidence are recorded in [ACCEPTANCE](docs/ACCEPTANCE.md
 
 - M3, M6, M7 and owner-only M8 pass. M1 recorded the exact owner sequence, with 3741.8 ms to audible greeting against the 1,000 ms target. The active provider is ChatGPT through the included plan.
 - S3 remains open. Prior owner wake recall passed isolated 3/3 and continuous 5/5. Synthetic Piper Denis isolated recall remains 0/3, and the S9 replay was 0/20 isolated and 13/20 continuous. The experimental Vosk/GigaAM-v4 post-wake arms remain available in the comparison harness.
-- M2 complete standard-path playback and M4 continuation at two metres with moderate noise remain open. M5 standalone exit and Escape cancellation between phrases have live evidence. Voice exit on the interruption utterance and Escape with an active output buffer remain open.
+- M2 complete standard-path playback and M5 Escape with an active output buffer passed. The remaining voice scenarios are M4 continuation at two metres with moderate noise and M5 voice exit on the interruption utterance.
 - The clean S1 installation passed. Live idle and active memory measurements met the resource targets in the owner sample. See [ACCEPTANCE](docs/ACCEPTANCE.md#resource-and-spend-targets) for the measured target and spend results.
 
 Offline verification from the project root in PowerShell (`PYTHONPATH=src`, `PYTHONUTF8=1`; no microphone, speaker or network opened):
