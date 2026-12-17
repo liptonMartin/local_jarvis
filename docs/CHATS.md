@@ -60,10 +60,10 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-**S11** Warm resume, cold My Wave on the installed build and audible addressed Next are verified. Resume after supported Windows playback evidence becomes available (D134).
+**S11** Warm resume, cold My Wave on the installed build, audible addressed Next and Liked playback from its open page are verified. Qualify Liked navigation and automatic confirmation (D135–D137).
 
 ```text
-Возобнови S11 в worktree codex/yandex-music по docs/CONTEXT.md и D134 после появления документированного вызова или ответа Яндекса. Проверь реальный запуск «Мне нравится» вместо текущей очереди и поддержку холодного URI «Моей волны». Next уже подтверждён на слух. Согласуй условия перед звуком или микрофоном. Подключи исполнитель после квалификации. Сохрани main на f0e2bc8.
+Продолжи S11 в worktree codex/yandex-music по docs/CONTEXT.md и D135–D137. Один вызов кнопки «Мне нравится» через Windows UI Automation уже сменил очередь и запустил трек. Квалифицируй переход к плейлисту из обычного состояния клиента и автоматическое подтверждение запуска. Отдельно закрой вопрос поддержки холодного URI «Моей волны». Перед звуком или микрофоном согласуй условия. Подключи исполнитель после квалификации. Сохрани main на f0e2bc8.
 ```
 
 

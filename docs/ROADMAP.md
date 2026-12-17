@@ -26,9 +26,9 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 
 1. Qualify the addressed Yandex Music operations for warm resume, cold My Wave, the Liked playlist and Next. Check paused, playing, closed and signed-out states and a competing media session.
 2. Send typed default playback, Liked playback and Next actions from complete wake command phrases to a separate local executor after qualification. The executor owns the player and verifies playback. Speak on failure.
-3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. UI Automation falls outside the approved playback path.
+3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. Qualify UI Automation only for explicit Liked playback (D135).
 4. Keep S12 speech qualification separate. Design remote action transport and optional Codex routing after local music works.
 
-D124 verified warm resume. D128 verified audible cold My Wave on the installed build. D129 sets the updated scope. D131 verifies audible addressed Next. The playback gate remains open pending a supported Liked playback operation and production qualification of the cold My Wave interface (D132–D134).
+D124 verified warm resume. D128 verified audible cold My Wave on the installed build. D129 sets the updated scope. D131 verifies audible addressed Next. D137 verifies Liked playback from an open playlist page with owner confirmation. The playback gate remains open pending navigation and automatic confirmation for Liked and production qualification of cold My Wave.
 
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)

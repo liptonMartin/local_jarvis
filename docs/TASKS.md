@@ -173,7 +173,7 @@ Chat G · Codex, High effort if offered · S9
 Chat H · accepted MVP, separate request
 
 
-- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Audible addressed Next is verified (D131). Find and verify a supported route that starts the Liked playlist. Confirm the production interface for cold My Wave.
+- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Audible addressed Next is verified (D131). The owner verified Liked playback from the prepared page via UI Automation (D137). Qualify navigation from normal client state and automatic playback confirmation. Confirm the production interface for cold My Wave.
 - [ ] Wire the explicit local phrases for default playback, Liked playback and Next to the separate executor after qualification.
 - [ ] **Exit:** The default action keeps active playback, resumes a paused item in the open client, or starts My Wave on cold launch. Liked playback replaces the active selection. Next advances once in the intended client. Other players are unaffected. Report failures and leave the exit open if qualification is incomplete.
 
@@ -195,6 +195,8 @@ Chat H · accepted MVP, separate request
 **Audible Next and Liked research checkpoint · 2026-12-17.** The owner heard one addressed Next, and Windows showed a different Playing item at 951 ms with the competing session state preserved. Read-only ASAR inspection distinguished playlist navigation from playback and found no addressed Liked playback route on the installed build. D131–D133 retain the production interface and Liked qualification gates. No executor changes. [Evidence](MUSIC_RESEARCH.md#audible-next-and-liked-playlist-interface-review--2026-12-17)
 
 **Effective handler checkpoint · 2026-12-17.** The current Windows association resolves the expected executable and command for the installed build. The read-only association and unregistered-scheme probes exited 0. Inspection of the startup and tray command surface found no addressed Liked playback operation. The owner retained the current interface requirements and left S11 open (D134). The next unchecked item remains supported Windows playback qualification. [Evidence](MUSIC_RESEARCH.md#effective-windows-handler-and-qualification-hold--2026-12-17)
+
+**Liked UI Automation checkpoint · 2026-12-17.** Two consented launches distinguished shell-only UIA from the working two-flag access configuration. One addressed header Invoke started Liked and replaced the queue per the owner's observation. The 5.68 s automated check returned unconfirmed. D135–D137 leave the remaining navigation, automatic verification and cold My Wave gates open. [Evidence](MUSIC_RESEARCH.md#windows-ui-automation-trial-for-liked--2026-12-17)
 
 ## S12 · Speech model qualification
 
