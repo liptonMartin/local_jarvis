@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import random
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -35,6 +36,16 @@ from .speech import (
 from .streaming import stream_answer
 
 QUESTION_SILENCE = SPEECH_RATE * 950 // 1000
+WAKE_REPLIES = (
+    "Опять работа?",
+    "Да, босс",
+    "Да, сэр",
+    "Слушаю, босс",
+    "Что нужно, босс?",
+    "На связи, босс",
+    "Слушаю, сэр",
+    "Что на этот раз, сэр?",
+)
 EXIT_PHRASES = frozenset({"все спасибо", "пока", "отбой"})
 MUSIC_COMMANDS = {
     "включи музыку": MusicAction.DEFAULT,
@@ -243,7 +254,7 @@ class _ActiveTurn:
 
 
 async def run_voice(source, output, provider, turns, config, persona, telemetry,
-                    *, conversation=None, escape=None, echo=None, barge=None,
+                    *, conversation=None, escape=None, echo=None, barge=None, local_wake=False,
                     music_executor: Callable[[MusicAction], Awaitable[MusicStatus]] | None = None) -> int:
     if conversation is None:
         transcript = (
@@ -263,6 +274,7 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
     active: _ActiveTurn | None = None
     deferred = None
     pending_turn: Turn | None = None
+    last_wake_reply: str | None = None
     lingering: set[asyncio.Task] = set()
     telemetry.event("IDLE", mode="voice", provider=config.provider)
 
@@ -315,6 +327,21 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
             await say(output, text, telemetry, timeline=timeline)
 
     async def handle_turn(turn: Turn) -> _ActiveTurn | None:
+        nonlocal last_wake_reply
+        if local_wake and turn.kind == "greeting":
+            text = random.choice([reply for reply in WAKE_REPLIES if reply != last_wake_reply])
+            last_wake_reply = text
+            timeline = turn.timing or TurnTiming()
+            timeline.kind = "local_greeting"
+
+            async def greet() -> None:
+                timeline.first_phrase = time.monotonic()
+                if config.show_dialogue:
+                    print(f"Джарвис: {text}", flush=True)
+                await say(output, text, telemetry, timeline=timeline)
+
+            task = asyncio.create_task(greet())
+            return _ActiveTurn(None, Cancellation.create(), task, [], timeline)
         if turn.kind == "exit":
             await stop_output()
             turns.reset()
@@ -428,8 +455,11 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                         continue
                     if active.request is not None:
                         conversation.finish_turn(active.request, " ".join(active.played_parts))
+                    if active.timeline.kind == "local_greeting":
+                        conversation.listen_after_wake()
+                    else:
+                        source.discard_pending()
                     active.timeline.emit(telemetry)
-                    source.discard_pending()
                     barge.reset()
                     active = None
                     continue

@@ -14,7 +14,7 @@ from jarvis.interfaces import ChatMessage, ReplyUnavailable
 from jarvis.music import MusicAction, MusicStatus
 from jarvis.output import ERROR_PHRASES
 from jarvis.speech import Continuation, Transcript, Wake, WakeDetector, Word
-from jarvis.voice import Question, Turn, VoiceTurns, run_voice
+from jarvis.voice import WAKE_REPLIES, Question, Turn, VoiceTurns, run_voice
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = Word("джарвис", 150, 517)
@@ -197,6 +197,63 @@ class VoiceTests(unittest.TestCase):
 
 
 class OfflineLoopTests(unittest.IsolatedAsyncioTestCase):
+    async def test_local_wake_rotates_and_follow_up_uses_question_only(self):
+        config = load_config(ROOT / "config.example.yaml")
+        events = Events()
+        sequence = iter([Turn("greeting")] * 9 + [Turn("question", "почему небо голубое")])
+        heard = []
+        requests = []
+        candidates = []
+        choices = iter((*WAKE_REPLIES, WAKE_REPLIES[0]))
+
+        def choose(pool):
+            candidates.append(tuple(pool))
+            picked = next(choices)
+            self.assertIn(picked, pool)
+            return picked
+
+        class Source:
+            async def read(self):
+                item = next(sequence, None)
+                if item is None:
+                    raise EOFError
+                return item
+
+            def close(self):
+                pass
+
+            def discard_pending(self):
+                pass
+
+        async def speak(text):
+            heard.append(text)
+
+        async def stream(messages, cancel):
+            requests.append(messages)
+            yield "Офлайн."
+
+        async def close():
+            pass
+
+        with patch("jarvis.voice.random.choice", side_effect=choose), \
+                contextlib.redirect_stdout(io.StringIO()):
+            status = await run_voice(
+                Source(), SimpleNamespace(speak=speak, close=close),
+                SimpleNamespace(stream=stream, close=close),
+                SimpleNamespace(feed=lambda turn: turn, reset=lambda: None),
+                config, "Persona", events, local_wake=True, escape=lambda: False,
+            )
+
+        self.assertEqual(status, 0)
+        self.assertEqual(heard, [*WAKE_REPLIES, WAKE_REPLIES[0], "Офлайн."])
+        self.assertEqual(candidates[0], WAKE_REPLIES)
+        for previous, candidate in zip(WAKE_REPLIES, candidates[1:]):
+            self.assertEqual(set(candidate), set(WAKE_REPLIES) - {previous})
+        self.assertEqual(requests, [(ChatMessage("system", "Persona"),
+                                     ChatMessage("user", "почему небо голубое"))])
+        self.assertEqual([item["kind"] for item in events.named("LATENCY")],
+                         ["local_greeting"] * 9 + ["question"])
+
     async def test_music_actions_stay_local_and_only_failures_speak(self):
         config = load_config(ROOT / "config.example.yaml")
         events = Events()

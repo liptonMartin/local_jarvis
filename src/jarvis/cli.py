@@ -229,7 +229,7 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
     from .output import ERROR_PHRASES, LocalSpeechOutput, PiperSynthesizer, WasapiPlayer
     from .music import execute_music
     from .speech import VoskModel
-    from .voice import VoiceTurns, run_voice, say
+    from .voice import WAKE_REPLIES, VoiceTurns, run_voice, say
 
     telemetry.event("STARTING", mode="voice", provider=config.provider)
     try:
@@ -237,6 +237,9 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
 
         model = VoskModel(cache / "vosk-model-small-ru-0.22", config.wake_word)
         synthesizer = PiperSynthesizer(cache / f"{config.voice}.onnx")
+        prepared = {text: synthesizer.render(text) for text in WAKE_REPLIES}
+        if not all(prepared.values()):
+            raise ValueError("Empty wake reply")
         if input_name is not None:
             input_device = resolve_wasapi_device(
                 sd, "input", index=input_device, name=input_name
@@ -254,7 +257,7 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
     output = LocalSpeechOutput(
         synthesizer, WasapiPlayer(
             sd, telemetry, reference=reference, device=output_device
-        )
+        ), prepared=prepared,
     )
     echo = EchoCanceller(reference)
     barge = BargeInDetector()
@@ -277,7 +280,7 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
                        wake_decoder_factory=model.wake_decoder)
     return await run_voice(
         source, output, provider, turns, config, persona, telemetry,
-        echo=echo, barge=barge,
+        echo=echo, barge=barge, local_wake=True,
         music_executor=execute_music if config.provider == "chatgpt" and sys.platform == "win32" else None,
     )
 

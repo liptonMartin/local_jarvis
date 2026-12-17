@@ -194,6 +194,14 @@ class Conversation:
         self.reset_session(reason)
         return True
 
+    def listen_after_wake(self) -> None:
+        """Open the listening turn without adding a greeting to dialogue history."""
+        if self._state == "IDLE":
+            self._session_id = self._session_factory()
+        self._state = "LISTENING"
+        self._arm_idle()
+        self._emit_state("LISTENING", reason="local_greeting")
+
     def _arm_idle(self) -> None:
         if self._state == "LISTENING":
             self._idle_deadline = self._clock.monotonic() + self._idle_seconds

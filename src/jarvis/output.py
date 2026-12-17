@@ -261,8 +261,9 @@ class _Render:
 class LocalSpeechOutput:
     supports_timing = True
 
-    def __init__(self, synthesizer, player: WasapiPlayer):
+    def __init__(self, synthesizer, player: WasapiPlayer, *, prepared: dict[str, bytes] | None = None):
         self._synthesizer = synthesizer
+        self._prepared = dict(prepared or {})
         self._player = player
         self._lock = asyncio.Lock()
         self._generation = 0
@@ -282,14 +283,13 @@ class LocalSpeechOutput:
         async with self._lock:
             if generation != self._generation:
                 return False
-            synthesis = asyncio.create_task(asyncio.to_thread(self._synthesizer.render, text))
-            self._synthesis_tasks.add(synthesis)
-            synthesis.add_done_callback(self._synthesis_done)
-            try:
+            pcm = self._prepared.get(text)
+            if pcm is None:
+                synthesis = asyncio.create_task(asyncio.to_thread(self._synthesizer.render, text))
+                self._synthesis_tasks.add(synthesis)
+                synthesis.add_done_callback(self._synthesis_done)
+                # Cancellation leaves the synthesis thread to finish in the background.
                 pcm = await asyncio.shield(synthesis)
-            except asyncio.CancelledError:
-                # Do not delay a barge-in or shutdown while the thread finishes.
-                raise
             if timeline is not None and timeline.first_pcm is None:
                 timeline.first_pcm = time.monotonic()
             if generation == self._generation:
