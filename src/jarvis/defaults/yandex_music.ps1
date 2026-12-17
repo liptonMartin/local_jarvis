@@ -1,0 +1,376 @@
+﻿param([switch]$Inspect)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$expectedBuild = '5.132.0.r22696840'
+$appId = 'ru.yandex.desktop.music'
+$exeName = 'Яндекс Музыка.exe'
+$scheme = 'yandexmusic'
+$waveUri = 'yandexmusic://play-vibe?seeds=user:onyourwave'
+$collectionName = 'Коллекция'
+$likedName = 'Мне нравится'
+$playName = 'Воспроизведение'
+$pauseName = 'Пауза'
+$headerClass = 'CommonPageHeader_playControl__gYOuR'
+$rendererFlags = @('--enable-features=UiaProvider', '--force-renderer-accessibility=complete')
+
+function Get-RemainingMs {
+    return ($deadline - [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+}
+
+function Assert-Time {
+    if ((Get-RemainingMs) -le 0) { throw 'Deadline expired' }
+}
+
+function Wait-Poll {
+    Assert-Time
+    Start-Sleep -Milliseconds ([Math]::Max(0, [Math]::Min(150, (Get-RemainingMs))))
+}
+
+function Initialize-Media {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $script:managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
+    $script:propertiesType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType=WindowsRuntime]
+    $script:asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and
+            $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation' + [char]96 + '1')
+    } | Select-Object -First 1
+    $script:manager = Wait-WinRT ($managerType::RequestAsync()) $managerType
+}
+
+function Wait-WinRT($operation, [Type]$resultType) {
+    Assert-Time
+    $task = $asTask.MakeGenericMethod($resultType).Invoke($null, @($operation))
+    if (!$task.Wait([int][Math]::Max(0, (Get-RemainingMs)))) { throw 'WinRT timeout' }
+    return $task.Result
+}
+
+function Get-Matches {
+    $manager.GetSessions() | Where-Object { $_.SourceAppUserModelId -ceq $appId }
+}
+
+function Get-Session {
+    $matches = @(Get-Matches)
+    if ($matches.Count -gt 1) { throw 'Ambiguous media session' }
+    if ($matches.Count -eq 1) { return $matches[0] }
+}
+
+function Get-Track($session) {
+    if ($null -eq $session) { return }
+    $item = Wait-WinRT ($session.TryGetMediaPropertiesAsync()) $propertiesType
+    if ($item.Title) {
+        return (ConvertTo-Json -Compress -InputObject @($item.Title, $item.Artist, $item.AlbumTitle, $item.TrackNumber))
+    }
+}
+
+function Get-Handler {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+
+public static class JarvisMusicWindows {
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr window);
+
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindowAsync(IntPtr window, int show);
+
+    [DllImport("shlwapi.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    private static extern int AssocQueryStringW(uint flags, uint value, string association,
+        string verb, StringBuilder output, ref uint length);
+
+    public static string Query(uint value) {
+        uint length = 0;
+        const uint protocol = 0x1000;
+        AssocQueryStringW(protocol, value, "yandexmusic", "open", null, ref length);
+        if (length == 0 || length > 32768) return null;
+        var output = new StringBuilder((int)length);
+        return AssocQueryStringW(protocol, value, "yandexmusic", "open", output, ref length) == 0
+            ? output.ToString() : null;
+    }
+}
+'@
+    $key = Get-Item -LiteralPath "Registry::HKEY_CLASSES_ROOT\$scheme\shell\open\command"
+    $declared = $key.GetValue('')
+    $command = [JarvisMusicWindows]::Query(1)
+    $executable = [JarvisMusicWindows]::Query(2)
+    if (!$executable -or !$command -or !$declared) { return }
+    if ($command -cne $declared -or $command -cne ('"{0}" "%1"' -f $executable)) { return }
+    if (![IO.Path]::IsPathRooted($executable) -or [IO.Path]::GetFileName($executable) -cne $exeName) { return }
+    $expectedPath = Join-Path $env:LOCALAPPDATA "Programs\YandexMusic\$exeName"
+    if (![string]::Equals($executable, $expectedPath, [StringComparison]::OrdinalIgnoreCase)) { return }
+    $file = Get-Item -LiteralPath $executable
+    if ($file.PSIsContainer -or $file.VersionInfo.FileVersion -cne $expectedBuild) { return }
+    return $file.FullName
+}
+
+function Get-ClientProcesses($path) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($exeName)
+    $processes = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
+    foreach ($process in $processes) {
+        if (!$process.Path -or ![string]::Equals($process.Path, $path, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Unexpected client process'
+        }
+    }
+    return $processes
+}
+
+function Test-Playing($session) {
+    return ($null -ne $session -and $session.GetPlaybackInfo().PlaybackStatus -eq 'Playing')
+}
+
+function Wait-Playback(
+    [int]$stableMs,
+    [string]$priorTrack = '',
+    [switch]$SameTrack,
+    [switch]$RequireHeader
+) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $playingFrom = $null
+    while ((Get-RemainingMs) -gt 0) {
+        $current = Get-Session
+        $ready = Test-Playing $current
+        if ($ready -and $priorTrack) {
+            $track = Get-Track $current
+            $ready = ($track -and (($track -ceq $priorTrack) -eq $SameTrack.IsPresent))
+        }
+        if ($ready -and $RequireHeader) {
+            $button = Get-LikedHeader (Get-Document $clientPath)
+            $ready = ($null -ne $button -and $button.Current.Name -ceq $pauseName)
+        }
+        if ($ready) {
+            if ($null -eq $playingFrom) { $playingFrom = $clock.ElapsedMilliseconds }
+            if (($clock.ElapsedMilliseconds - $playingFrom) -ge $stableMs -and (Get-RemainingMs) -gt 0) { return $true }
+        } else {
+            $playingFrom = $null
+        }
+        Wait-Poll
+    }
+    return $false
+}
+
+function Get-Document($path, [switch]$Restore) {
+    $windows = @(Get-ClientProcesses $path | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero })
+    if ($windows.Count -ne 1) { return }
+    $handle = $windows[0].MainWindowHandle
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+    if ($window.Current.ProcessId -ne $windows[0].Id -or $window.Current.ClassName -cne 'Chrome_WidgetWin_1') {
+        return
+    }
+    if ([JarvisMusicWindows]::IsIconic($handle)) {
+        if (!$Restore) { return }
+        Assert-Time
+        $restoreWindow = 9
+        if (![JarvisMusicWindows]::ShowWindowAsync($handle, $restoreWindow)) { return }
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        while ([JarvisMusicWindows]::IsIconic($handle) -and $clock.ElapsedMilliseconds -lt 2000) {
+            Wait-Poll
+        }
+        return (Get-Document $path)
+    }
+    if ($window.Current.IsOffscreen) { return }
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Document)
+    $documents = @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition) |
+        Where-Object { !$_.Current.IsOffscreen })
+    if ($documents.Count -eq 1) { return $documents[0] }
+}
+
+function Find-Visible($root, $type, [string]$name, [string]$classToken = '') {
+    if ($null -eq $root) { return }
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, $type)
+    $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition) | Where-Object {
+        !$_.Current.IsOffscreen -and (!$name -or $_.Current.Name -ceq $name) -and
+            (!$classToken -or ($_.Current.ClassName -split '\s+') -ccontains $classToken)
+    }
+}
+
+function Get-LikedHeader($document) {
+    $titles = @(Find-Visible $document ([System.Windows.Automation.ControlType]::Text) $likedName)
+    $buttons = @($titles | ForEach-Object {
+        $parent = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($_)
+        if ($null -ne $parent) {
+            $parent.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) |
+                Where-Object {
+                    $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
+                        !$_.Current.IsOffscreen -and ($_.Current.ClassName -split '\s+') -ccontains $headerClass
+                }
+        }
+    })
+    if ($buttons.Count -gt 1) { throw 'Ambiguous playlist header' }
+    if ($buttons.Count -eq 1 -and $buttons[0].Current.IsEnabled) { return $buttons[0] }
+}
+
+function Invoke-Control($element, [switch]$Playback) {
+    $pattern = $null
+    if (!$element.Current.IsEnabled -or $element.Current.IsOffscreen -or
+        !$element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+        throw 'Unavailable UI control'
+    }
+    Assert-Time
+    if ($Playback) { $script:dispatched = $true }
+    $pattern.Invoke()
+}
+
+function Invoke-Liked {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $document = Get-Document $clientPath -Restore
+    if ($null -eq $document) { return 'unavailable' }
+    $button = Get-LikedHeader $document
+    if ($null -eq $button) {
+        $linkType = [System.Windows.Automation.ControlType]::Hyperlink
+        $liked = @(Find-Visible $document $linkType $likedName 'BlockHeader_title__5xlx6')
+        if ($liked.Count -eq 0) {
+            $collection = @(Find-Visible $document $linkType $collectionName)
+            if ($collection.Count -ne 1) { return 'unavailable' }
+            Invoke-Control $collection[0]
+            $navigation = [Diagnostics.Stopwatch]::StartNew()
+            do {
+                Wait-Poll
+                $liked = @(Find-Visible (Get-Document $clientPath) $linkType $likedName 'BlockHeader_title__5xlx6')
+            } while ($liked.Count -eq 0 -and $navigation.ElapsedMilliseconds -lt 4000)
+        }
+        if ($liked.Count -ne 1) { return 'unavailable' }
+        Invoke-Control $liked[0]
+        $navigation = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            Wait-Poll
+            $button = Get-LikedHeader (Get-Document $clientPath)
+        } while ($null -eq $button -and $navigation.ElapsedMilliseconds -lt 4000)
+    }
+    if ($null -eq $button) { return 'unavailable' }
+    $session = Get-Session
+    if ($button.Current.Name -ceq $pauseName -and (Test-Playing $session)) { return 'already_playing' }
+    if ($button.Current.Name -cne $playName) { return 'unavailable' }
+    # The active header identifies the playlist even when both queues start with the same track.
+    Invoke-Control $button -Playback
+    if (Wait-Playback -stableMs 1000 -RequireHeader) { return 'playing' }
+    return 'unconfirmed'
+}
+
+function Invoke-Request($action) {
+    $session = Get-Session
+    if ($action -eq 'next') {
+        if (!(Test-Playing $session) -or !$session.GetPlaybackInfo().Controls.IsNextEnabled) { return 'unavailable' }
+        $priorTrack = Get-Track $session
+        $session = Get-Session
+        if (!$priorTrack -or !(Test-Playing $session) -or !$session.GetPlaybackInfo().Controls.IsNextEnabled -or
+            (Get-Track $session) -cne $priorTrack) { return 'unavailable' }
+        Assert-Time
+        $script:dispatched = $true
+        if ((Wait-WinRT ($session.TrySkipNextAsync()) ([bool])) -and (Wait-Playback -stableMs 0 -priorTrack $priorTrack)) {
+            return 'playing'
+        }
+        return 'unconfirmed'
+    }
+
+    if ($action -eq 'default' -and $null -ne $session) {
+        if (Test-Playing $session) { return 'already_playing' }
+        $info = $session.GetPlaybackInfo()
+        if ($info.PlaybackStatus -ne 'Paused' -or !$info.Controls.IsPlayEnabled) { return 'unavailable' }
+        $priorTrack = Get-Track $session
+        if (!$priorTrack) { return 'unavailable' }
+        Assert-Time
+        $script:dispatched = $true
+        if ((Wait-WinRT ($session.TryPlayAsync()) ([bool])) -and
+            (Wait-Playback -stableMs 1000 -priorTrack $priorTrack -SameTrack)) {
+            return 'playing'
+        }
+        return 'unconfirmed'
+    }
+
+    $clientPath = Get-Handler
+    if (!$clientPath) { return 'unavailable' }
+    if ($action -eq 'liked') { return (Invoke-Liked) }
+    if (@(Get-ClientProcesses $clientPath).Count -ne 0 -or @(Get-Matches).Count -ne 0) { return 'unavailable' }
+    Assert-Time
+    $script:dispatched = $true
+    # The effective command was checked above. Launch that exact file with the URI last.
+    Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList ($rendererFlags + @($waveUri))
+    if (Wait-Playback -stableMs 1000) { return 'playing' }
+    return 'unconfirmed'
+}
+
+if ($Inspect) {
+    $deadline = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 5000
+    $result = [ordered]@{
+        status = 'unavailable'; handler_verified = $false; build = $null
+        exact_session_count = $null; exact_session_status = $null; competing_session_count = $null
+        client_process_count = $null; renderer_document = $false
+    }
+    try {
+        $path = Get-Handler
+        $result.handler_verified = [bool]$path
+        if ($path) {
+            $result.build = $expectedBuild
+            $result.client_process_count = @(Get-ClientProcesses $path).Count
+            if ($result.client_process_count -gt 0) {
+                Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+                $result.renderer_document = $null -ne (Get-Document $path)
+            }
+        }
+    } catch {}
+    try {
+        Initialize-Media
+        $sessions = @($manager.GetSessions())
+        $targets = @($sessions | Where-Object { $_.SourceAppUserModelId -ceq $appId })
+        $result.exact_session_count = $targets.Count
+        $result.competing_session_count = $sessions.Count - $targets.Count
+        if ($targets.Count -eq 1) {
+            $result.exact_session_status = [string]$targets[0].GetPlaybackInfo().PlaybackStatus
+        }
+    } catch {}
+    if ($result.handler_verified -and $null -ne $result.client_process_count -and
+        $null -ne $result.exact_session_count -and $result.exact_session_count -le 1) {
+        $result.status = 'verified'
+    }
+    ConvertTo-Json -Compress -InputObject $result
+    exit
+}
+
+$requestId = ''
+$status = 'unavailable'
+$dispatched = $false
+$mutex = $null
+$held = $false
+try {
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializer = [System.Web.Script.Serialization.JavaScriptSerializer]::new()
+    $serializer.MaxJsonLength = 1024
+    $line = [Console]::ReadLine()
+    if ($line -and $line.Length -le 1024) {
+        # Require one flat object with exactly three distinct field names.
+        $parsed = $serializer.DeserializeObject($line)
+        if ($parsed -is [System.Collections.IDictionary] -and
+            $parsed['request_id'] -is [string] -and $parsed['request_id'] -cmatch '\A[a-f0-9]{32}\z') {
+            $requestId = $parsed['request_id']
+            $fields = [regex]::Matches($line, '"([a-z_]+)"\s*:') | ForEach-Object { $_.Groups[1].Value }
+            $deadlineValue = $parsed['deadline_ms']
+            if ($parsed.Count -eq 3 -and @($fields).Count -eq 3 -and
+                (($fields | Sort-Object) -join ',') -ceq 'action,deadline_ms,request_id' -and
+                $parsed['action'] -is [string] -and $parsed['action'] -cin @('default', 'liked', 'next') -and
+                ($deadlineValue -is [long] -or $deadlineValue -is [int])) {
+                $deadline = [long]$deadlineValue
+                $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                if ($deadline -gt $now -and $deadline -le ($now + 30000)) {
+                    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+                    $mutex = [Threading.Mutex]::new($false, "Local\Jarvis.YandexMusic.$sid")
+                    try { $held = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $held = $true }
+                    if ($held) {
+                        Initialize-Media
+                        $status = Invoke-Request $parsed['action']
+                    }
+                }
+            }
+        }
+    }
+} catch {
+    if ($dispatched) { $status = 'unconfirmed' }
+} finally {
+    if ($held) { $mutex.ReleaseMutex() }
+    if ($null -ne $mutex) { $mutex.Dispose() }
+}
+ConvertTo-Json -Compress -InputObject ([ordered]@{ request_id = $requestId; status = $status })

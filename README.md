@@ -103,6 +103,26 @@ Get-ChildItem .\.jarvis-local\dialogue\jarvis-*.log |
     Select-Object -First 1 -ExpandProperty FullName
 ```
 
+## Control Yandex Music on Windows (S11)
+
+The Windows ChatGPT voice mode accepts each of these complete local commands after the wake word.
+
+| Say | Expected action |
+| --- | --- |
+| «Джарвис, включи музыку» or «Джарвис, запусти музыку» | Keep active playback, resume the paused item, or start My Wave from a closed client on the verified build. |
+| «Джарвис, включи избранное» | Open and play «Мне нравится» in the accessible desktop client. |
+| «Джарвис, следующий» or «Джарвис, переключи» | Advance the playing Yandex Music session once. |
+
+Music is the success feedback. Jarvis speaks a local error if the action is unavailable or cannot be confirmed. These commands bypass inference and normal dialogue history. Say the wake word again for the next command. Escape cancels a pending request. An action Windows already accepted may still complete.
+
+Run the read-only check from the project root in an interactive Windows session.
+
+```powershell
+powershell.exe -NoProfile -NonInteractive -File .\src\jarvis\defaults\yandex_music.ps1 -Inspect
+```
+
+The cold URI is authorized only on build `5.132.0.r22696840`. The Liked action needs the renderer document exposed by `--enable-features=UiaProvider --force-renderer-accessibility=complete`. The separate executor adds those flags when it starts a cold client. A client started normally can lack that document. A cold URI trial also reproduced a client state where Collection was unresponsive even after the window restored. A normal restart with the flags and without the URI restored the tested Liked path. [S11 evidence](docs/MUSIC_RESEARCH.md#executor-verification--2026-12-17)
+
 ## Run the S1 offline speech probe on Windows
 
 The isolated experiment uses CPython 3.13.3 x64, with an experimental dependency lock in `requirements-s1.txt`. See [the benchmarks](docs/BENCHMARKS.md) for artifact checksums and qualification status. The lock uses Piper 1.5.0 as required by the current Denis card.
@@ -258,4 +278,4 @@ Offline verification from the project root in PowerShell (`PYTHONPATH=src`, `PYT
 .\.venv-s1\Scripts\python.exe -X utf8 -m compileall -q src tests tools
 ```
 
-On 2026-12-16 these gave **106 active tests OK** in `.venv-s1`, 10 S9 tests OK, **6 S2 and 36 S6 tests OK** in the fresh standard-library `.venv-s2`, and `compileall` exit 0; `.venv-s1` `pip check` was clean. On 2026-12-17 a separate clean S1 venv reproduced all 22 pins. Where the isolated SRT build stalled, install `setuptools==80.9.0 wheel==0.45.1` first and add `--no-build-isolation` to the S1 dependency command. In that environment, `pip check`, 112 active tests and `compileall` passed. The Codex handoff reran all 106 active tests, `pip check` and `compileall`, and verified the offline terminal exited 0 at EOF. [TASKS](docs/TASKS.md#s10--accept-or-hold-the-mvp) tracks the remaining S10.3 work. S11 is in qualification on a separate worktree. See [S11](docs/TASKS.md#s11--yandex-music-after-mvp) for the player results and the remaining production interface gate.
+On 2026-12-16 these gave **106 active tests OK** in `.venv-s1`, 10 S9 tests OK, **6 S2 and 36 S6 tests OK** in the fresh standard-library `.venv-s2`, and `compileall` exit 0; `.venv-s1` `pip check` was clean. On 2026-12-17 a separate clean S1 venv reproduced all 22 pins. Where the isolated SRT build stalled, install `setuptools==80.9.0 wheel==0.45.1` first and add `--no-build-isolation` to the S1 dependency command. In that environment, `pip check`, 112 active tests and `compileall` passed. The Codex handoff reran all 106 active tests, `pip check` and `compileall`, and verified the offline terminal exited 0 at EOF. [TASKS](docs/TASKS.md#s10--accept-or-hold-the-mvp) tracks the remaining S10.3 work. S11 runs on a separate worktree. See [S11](docs/TASKS.md#s11--yandex-music-after-mvp) for the remaining player checks.

@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import http.client
 import io
@@ -10,6 +11,7 @@ from unittest.mock import patch
 from jarvis.audio import Frame, SPEECH_BLOCK, SPEECH_RATE
 from jarvis.config import load_config
 from jarvis.interfaces import ChatMessage, ReplyUnavailable
+from jarvis.music import MusicAction, MusicStatus
 from jarvis.output import ERROR_PHRASES
 from jarvis.speech import Continuation, Transcript, Wake, WakeDetector, Word
 from jarvis.voice import Question, Turn, VoiceTurns, run_voice
@@ -89,6 +91,37 @@ class VoiceTests(unittest.TestCase):
                          [Turn("question", "сколько будет два плюс два")])
         self.assertEqual(self.events.named("CONTINUATION"), [{"detected": "true"}])
 
+    def test_music_commands_match_complete_utterances_after_wake(self):
+        phrases = {
+            "включи музыку": MusicAction.DEFAULT,
+            "запусти музыку": MusicAction.DEFAULT,
+            "включи избранное": MusicAction.LIKED,
+            "следующий": MusicAction.NEXT,
+            "переключи": MusicAction.NEXT,
+            "не включи музыку": None,
+            "повтори включи музыку": None,
+            "переключи на другую тему": None,
+        }
+        for text, action in phrases.items():
+            with self.subTest(text=text):
+                self.make_turns(question=text)
+                (turn,) = self.feed([1500] * 16 + [0] * 52)
+                self.assertEqual(turn.music_action, action)
+
+    def test_active_dialogue_requires_wake_prefix_and_silence_for_music(self):
+        self.make_turns()
+        self.wake.script = lambda _: Transcript()
+        for text, action, blocks in (
+            ("следующий", None, [1500] * 10 + [0] * 52),
+            ("джарвис следующий", MusicAction.NEXT, [1500] * 10 + [0] * 52),
+            ("джарвис следующий", None, [1500] * 610),
+        ):
+            with self.subTest(text=text, blocks=len(blocks)):
+                self.turns.reset(active=True)
+                self.wake.final = text
+                (turn,) = self.feed(blocks)
+                self.assertEqual(turn.music_action, action)
+
     def test_continuation_onset_before_gap_can_confirm_after_the_gap(self):
         continuation = Continuation(Wake(0, (), None), 350)
         incoming = list(frames([1200] * 3, start=17 * SPEECH_BLOCK))
@@ -164,6 +197,114 @@ class VoiceTests(unittest.TestCase):
 
 
 class OfflineLoopTests(unittest.IsolatedAsyncioTestCase):
+    async def test_music_actions_stay_local_and_only_failures_speak(self):
+        config = load_config(ROOT / "config.example.yaml")
+        events = Events()
+        sequence = iter([
+            Turn("question", "включи музыку", music_action=MusicAction.DEFAULT),
+            Turn("question", "включи избранное", music_action=MusicAction.LIKED),
+            Turn("question", "следующий", music_action=MusicAction.NEXT),
+            Turn("question", "обычный вопрос"),
+            Turn("exit"),
+        ])
+        calls = []
+        prompts = []
+        played = []
+
+        async def execute(action):
+            calls.append(action)
+            return {
+                MusicAction.DEFAULT: MusicStatus.PLAYING,
+                MusicAction.LIKED: MusicStatus.UNAVAILABLE,
+                MusicAction.NEXT: MusicStatus.UNCONFIRMED,
+            }[action]
+
+        class Source:
+            async def read(self):
+                try:
+                    return next(sequence)
+                except StopIteration:
+                    raise EOFError from None
+
+            def discard_pending(self):
+                pass
+
+            def close(self):
+                pass
+
+        class Output:
+            async def speak(self, text):
+                played.append(text)
+
+            async def close(self):
+                pass
+
+        class Provider:
+            async def stream(self, messages, cancel):
+                prompts.extend(messages)
+                yield "Офлайн"
+
+            async def close(self):
+                pass
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            status = await run_voice(
+                Source(), Output(), Provider(),
+                SimpleNamespace(feed=lambda turn: turn, reset=lambda: None),
+                config, "Persona", events, music_executor=execute, escape=lambda: False,
+            )
+
+        self.assertEqual(status, 0)
+        self.assertEqual(calls, [MusicAction.DEFAULT, MusicAction.LIKED, MusicAction.NEXT])
+        self.assertEqual(prompts, [ChatMessage("system", "Persona"),
+                                   ChatMessage("user", "обычный вопрос")])
+        self.assertEqual(played, [ERROR_PHRASES["music_unavailable"],
+                                  ERROR_PHRASES["music_unconfirmed"], "Офлайн"])
+        self.assertEqual(len(events.named("MUSIC_ACTION")), 3)
+
+    async def test_escape_cancels_local_music_without_speech_or_dialogue(self):
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        async def execute(action):
+            self.assertEqual(action, MusicAction.NEXT)
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cancelled.set()
+
+        class Source:
+            first = True
+
+            async def read(self):
+                if self.first:
+                    self.first = False
+                    return Turn("question", "следующий", music_action=MusicAction.NEXT)
+                if cancelled.is_set():
+                    raise EOFError
+                return None
+
+            def discard_pending(self):
+                pass
+
+            def close(self):
+                pass
+
+        async def close():
+            pass
+
+        output = SimpleNamespace(speak=lambda _: self.fail("Unexpected speech"), close=close)
+        provider = SimpleNamespace(stream=lambda *_: self.fail("Unexpected dialogue"), close=close)
+        status = await asyncio.wait_for(run_voice(
+            Source(), output, provider,
+            SimpleNamespace(feed=lambda turn: turn, reset=lambda: None),
+            load_config(ROOT / "config.example.yaml"), "Persona", Events(),
+            music_executor=execute, escape=lambda: started.is_set() and not cancelled.is_set(),
+        ), timeout=1)
+        self.assertEqual(status, 0)
+        self.assertTrue(cancelled.is_set())
+
     async def test_both_wakes_exit_and_no_network_or_ambient_prompts(self):
         config = load_config(ROOT / "config.example.yaml")
         events = Events()

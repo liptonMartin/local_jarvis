@@ -227,6 +227,7 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
     from .audio import AudioUnavailable, WasapiInput, resolve_wasapi_device
     from .duplex import BargeInDetector, EchoCanceller, PlaybackReference
     from .output import ERROR_PHRASES, LocalSpeechOutput, PiperSynthesizer, WasapiPlayer
+    from .music import execute_music
     from .speech import VoskModel
     from .voice import VoiceTurns, run_voice, say
 
@@ -277,6 +278,7 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
     return await run_voice(
         source, output, provider, turns, config, persona, telemetry,
         echo=echo, barge=barge,
+        music_executor=execute_music if config.provider == "chatgpt" and sys.platform == "win32" else None,
     )
 
 

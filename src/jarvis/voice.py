@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .interfaces import (
 )
 from .keyboard import EscapeKey
 from .metrics import TurnTiming
+from .music import MusicAction, MusicStatus
 from .output import ERROR_PHRASES
 from .speech import (
     Continuation,
@@ -34,6 +36,13 @@ from .streaming import stream_answer
 
 QUESTION_SILENCE = SPEECH_RATE * 950 // 1000
 EXIT_PHRASES = frozenset({"все спасибо", "пока", "отбой"})
+MUSIC_COMMANDS = {
+    "включи музыку": MusicAction.DEFAULT,
+    "запусти музыку": MusicAction.DEFAULT,
+    "включи избранное": MusicAction.LIKED,
+    "следующий": MusicAction.NEXT,
+    "переключи": MusicAction.NEXT,
+}
 
 
 @dataclass(frozen=True)
@@ -41,6 +50,7 @@ class Turn:
     kind: str
     text: str = ""
     timing: TurnTiming | None = field(default=None, compare=False, repr=False)
+    music_action: MusicAction | None = field(default=None, compare=False, repr=False)
 
 
 class Question:
@@ -75,6 +85,7 @@ class VoiceTurns:
     def __init__(self, decoder_factory, config, telemetry, *, wake_decoder_factory=None):
         self._decoder = decoder_factory
         self._wake = WakeDetector(wake_decoder_factory or decoder_factory, config.wake_word)
+        self._wake_prefix = normalize(config.wake_word) + " "
         self._gap = config.continuation_gap_ms
         self._telemetry = telemetry
         self.on_wake = None
@@ -111,6 +122,15 @@ class VoiceTurns:
                 decision_ms=f"{(now - audio_at) * 1000:.1f}",
             )
             turn = replace(turn, timing=timing)
+        if (turn.kind == "question" and self._question is not None
+                and frame.end - self._question.last_voice >= QUESTION_SILENCE):
+            if timing is not None and timing.wake is not None:
+                command = turn.text
+            elif turn.text.startswith(self._wake_prefix):
+                command = turn.text.removeprefix(self._wake_prefix)
+            else:
+                command = ""
+            turn = replace(turn, music_action=MUSIC_COMMANDS.get(command))
         self.reset(active=turn.kind != "exit")
         return turn
 
@@ -215,7 +235,7 @@ async def say(output, text: str, telemetry, *, timeline: TurnTiming | None = Non
 
 @dataclass
 class _ActiveTurn:
-    request: object
+    request: object | None
     cancel: Cancellation
     task: asyncio.Task
     played_parts: list[str]
@@ -223,7 +243,8 @@ class _ActiveTurn:
 
 
 async def run_voice(source, output, provider, turns, config, persona, telemetry,
-                    *, conversation=None, escape=None, echo=None, barge=None) -> int:
+                    *, conversation=None, escape=None, echo=None, barge=None,
+                    music_executor: Callable[[MusicAction], Awaitable[MusicStatus]] | None = None) -> int:
     if conversation is None:
         transcript = (
             DialogueTranscript(Path(".jarvis-local/dialogue"))
@@ -278,7 +299,20 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
         if not turn.task.done():
             turn.task.cancel()
         await stop_task
-        retire(turn.task)
+        if turn.request is None:
+            await asyncio.gather(turn.task, return_exceptions=True)
+        else:
+            retire(turn.task)
+
+    async def play_music(executor, action: MusicAction, timeline: TurnTiming) -> None:
+        timeline.request = time.monotonic()
+        status = await executor(action)
+        telemetry.event("MUSIC_ACTION", action=action.value, status=status.value,
+                        elapsed_ms=f"{(time.monotonic() - timeline.request) * 1000:.1f}")
+        if status in (MusicStatus.UNAVAILABLE, MusicStatus.UNCONFIRMED):
+            text = ERROR_PHRASES["music_" + status.value]
+            print(text)
+            await say(output, text, telemetry, timeline=timeline)
 
     async def handle_turn(turn: Turn) -> _ActiveTurn | None:
         if turn.kind == "exit":
@@ -296,6 +330,15 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
             conversation.reset_session("empty")
             telemetry.event("IDLE", reason="empty")
             return None
+        if music_executor is not None and turn.music_action is not None:
+            turns.reset()
+            source.discard_pending()
+            barge.reset()
+            conversation.reset_session("music_action")
+            timeline = turn.timing or TurnTiming()
+            timeline.kind = "music"
+            task = asyncio.create_task(play_music(music_executor, turn.music_action, timeline))
+            return _ActiveTurn(None, Cancellation.create(), task, [], timeline)
         if turn.kind == "question" and config.show_dialogue:
             print(f"Распознано: {turn.text}", flush=True)
         prompt = GREETING_PROMPT if turn.kind == "greeting" else turn.text
@@ -374,7 +417,8 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                         continue
                     except asyncio.CancelledError:
                         await stop_output()
-                        conversation.fail_request(active.request)
+                        if active.request is not None:
+                            conversation.fail_request(active.request)
                         active.timeline.interrupted = True
                         active.timeline.emit(telemetry, reason="cancelled")
                         turns.reset()
@@ -382,7 +426,8 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                         barge.reset()
                         active = None
                         continue
-                    conversation.finish_turn(active.request, " ".join(active.played_parts))
+                    if active.request is not None:
+                        conversation.finish_turn(active.request, " ".join(active.played_parts))
                     active.timeline.emit(telemetry)
                     source.discard_pending()
                     barge.reset()
@@ -439,6 +484,8 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                 if turn is not None:
                     active = await handle_turn(turn)
                 continue
+            if active.request is None:
+                continue
             if is_audio and pcm:
                 if echo is not None:
                     frame = echo.process(frame)
@@ -493,10 +540,13 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
         if active is not None:
             active.timeline.interrupted = True
             active.timeline.emit(telemetry, reason="shutdown")
-            active.cancel.cancel()
-            if not active.task.done():
-                active.task.cancel()
-            retire(active.task)
+            if active.request is None:
+                await stop_active(active)
+            else:
+                active.cancel.cancel()
+                if not active.task.done():
+                    active.task.cancel()
+                retire(active.task)
             active = None
         for pending in list(lingering):
             if not pending.done():
