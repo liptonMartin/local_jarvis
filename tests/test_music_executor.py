@@ -10,6 +10,19 @@ from jarvis import music_executor
 from jarvis.music import MusicAction, MusicStatus, decode_request, decode_status, encode_message, now_ms
 
 
+@unittest.skipUnless(sys.platform == "win32", "Windows PowerShell adapter")
+class WindowsAdapterTests(unittest.TestCase):
+    def test_cold_wave_guards_and_single_dispatch(self):
+        fixture = Path(__file__).with_name("music_wave_fixture.ps1")
+        result = subprocess.run(
+            [str(music_executor._windows_powershell()), "-NoProfile", "-NonInteractive",
+             "-File", str(fixture)],
+            capture_output=True,
+            timeout=12,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+
+
 class MusicProtocolTests(unittest.TestCase):
     def setUp(self):
         self.request_id = "84ac716fee794ec8a007a8943103f3b8"

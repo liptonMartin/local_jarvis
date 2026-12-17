@@ -60,7 +60,7 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-**S11** The separate executor is implemented. Resolve the cold-to-Liked transition before closing S11 (D145–D147).
+**S11 complete.** The final closed-client run through My Wave, Liked and pause passed on the qualified Windows build (D149–D150). The prompt below records the completed scope. Use Chat I for S12 when requested.
 
 ```text
 Продолжи S11 в существующем worktree codex/yandex-music. Начни с docs/CONTEXT.md и D145–D148. Сохрани main на f0e2bc8.

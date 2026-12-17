@@ -6,12 +6,14 @@ $expectedBuild = '5.132.0.r22696840'
 $appId = 'ru.yandex.desktop.music'
 $exeName = 'Яндекс Музыка.exe'
 $scheme = 'yandexmusic'
-$waveUri = 'yandexmusic://play-vibe?seeds=user:onyourwave'
+$waveName = 'Моя волна'
 $collectionName = 'Коллекция'
 $likedName = 'Мне нравится'
 $playName = 'Воспроизведение'
 $pauseName = 'Пауза'
 $headerClass = 'CommonPageHeader_playControl__gYOuR'
+$waveGroupClass = 'VibePage_meta__kWwRE'
+$waveButtonClass = 'VibePlayerControls_playButton__vnoer'
 $rendererFlags = @('--enable-features=UiaProvider', '--force-renderer-accessibility=complete')
 
 function Get-RemainingMs {
@@ -124,7 +126,7 @@ function Wait-Playback(
     [int]$stableMs,
     [string]$priorTrack = '',
     [switch]$SameTrack,
-    [switch]$RequireHeader
+    [scriptblock]$GetPlaybackControl
 ) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $playingFrom = $null
@@ -135,8 +137,8 @@ function Wait-Playback(
             $track = Get-Track $current
             $ready = ($track -and (($track -ceq $priorTrack) -eq $SameTrack.IsPresent))
         }
-        if ($ready -and $RequireHeader) {
-            $button = Get-LikedHeader (Get-Document $clientPath)
+        if ($ready -and $GetPlaybackControl) {
+            $button = & $GetPlaybackControl
             $ready = ($null -ne $button -and $button.Current.Name -ceq $pauseName)
         }
         if ($ready) {
@@ -215,6 +217,53 @@ function Invoke-Control($element, [switch]$Playback) {
     $pattern.Invoke()
 }
 
+function Get-WaveButton($document) {
+    $groups = @(Find-Visible $document ([System.Windows.Automation.ControlType]::Group) $waveName $waveGroupClass)
+    $buttons = @(Find-Visible $document ([System.Windows.Automation.ControlType]::Button) '' $waveButtonClass)
+    if ($groups.Count -gt 1 -or $buttons.Count -gt 1) { throw 'Ambiguous My Wave controls' }
+    if ($groups.Count -eq 1 -and $buttons.Count -eq 1 -and $buttons[0].Current.IsEnabled) {
+        return $buttons[0]
+    }
+}
+
+function Start-Wave {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    Assert-Time
+    $script:dispatched = $true
+    Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags
+
+    # The renderer can expose Play before startup has settled.
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $readySince = 0
+    $readyId = $null
+    while ((Get-RemainingMs) -gt 0) {
+        $buttonId = $null
+        try {
+            $button = Get-WaveButton (Get-Document $clientPath -Restore)
+            $pattern = $null
+            if ($null -ne $button -and $button.Current.Name -ceq $playName -and
+                $button.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+                $buttonId = $button.GetRuntimeId() -join ','
+            }
+        } catch [System.Windows.Automation.ElementNotAvailableException] {
+            # The startup view can be replaced between queries.
+        }
+        if ($buttonId -and $buttonId -ceq $readyId) {
+            if (($clock.ElapsedMilliseconds - $readySince) -ge 1000) { break }
+        } else {
+            $readyId = $buttonId
+            $readySince = $clock.ElapsedMilliseconds
+        }
+        Wait-Poll
+    }
+    Assert-Time
+    Invoke-Control $button -Playback
+    if (Wait-Playback -stableMs 1000 -GetPlaybackControl { Get-WaveButton (Get-Document $clientPath) }) {
+        return 'playing'
+    }
+    return 'unconfirmed'
+}
+
 function Invoke-Liked {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     $document = Get-Document $clientPath -Restore
@@ -247,7 +296,9 @@ function Invoke-Liked {
     if ($button.Current.Name -cne $playName) { return 'unavailable' }
     # The active header identifies the playlist even when both queues start with the same track.
     Invoke-Control $button -Playback
-    if (Wait-Playback -stableMs 1000 -RequireHeader) { return 'playing' }
+    if (Wait-Playback -stableMs 1000 -GetPlaybackControl { Get-LikedHeader (Get-Document $clientPath) }) {
+        return 'playing'
+    }
     return 'unconfirmed'
 }
 
@@ -286,12 +337,7 @@ function Invoke-Request($action) {
     if (!$clientPath) { return 'unavailable' }
     if ($action -eq 'liked') { return (Invoke-Liked) }
     if (@(Get-ClientProcesses $clientPath).Count -ne 0 -or @(Get-Matches).Count -ne 0) { return 'unavailable' }
-    Assert-Time
-    $script:dispatched = $true
-    # The effective command was checked above. Launch that exact file with the URI last.
-    Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList ($rendererFlags + @($waveUri))
-    if (Wait-Playback -stableMs 1000) { return 'playing' }
-    return 'unconfirmed'
+    return (Start-Wave)
 }
 
 if ($Inspect) {

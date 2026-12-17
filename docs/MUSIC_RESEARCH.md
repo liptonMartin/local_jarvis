@@ -1,5 +1,7 @@
 # S11 music routing feasibility · 2026-12-17
 
+S11 is complete on build `5.132.0.r22696840`. D149 qualifies UI Automation for both cold My Wave and Liked. The discovery plan and trials below record the earlier constraints and outcomes. [Closing run](#closed-client-to-liked-executor-run--2026-12-17)
+
 ## Owner requirements
 
 - The first release runs Jarvis and a separate local action executor on the Windows laptop. A phone or microphone endpoint is a later release. Codex is an optional executor.
@@ -162,3 +164,19 @@ The Windows voice mode dispatches a typed request before building provider messa
 **UI action trial.** Following fresh consent, a normal close and launch with both renderer flags and without a URI exposed the desktop My Wave page. Its visible `VibePage_meta__kWwRE` group was named «Моя волна». The matching `VibePlayerControls_playButton__vnoer` control in the page player bar was named «Воспроизведение» and offered Invoke. One invocation reached stable exact-session Playing at 5.369 s and the button changed to «Пауза». The window navigated to Collection and then reached the Liked playback header. Addressed pause succeeded. Audio was on Realtek with no recording, microphone or inference. The playback control leaves the app's existing My Wave settings in use.
 
 **Broker retest.** The candidate started the verified executable with the two flags and awaited the addressed page control. The no-device startup fixture verified one plain launch for a closed client, zero launches for an open client and one button invocation in each case. The offline suite passed 148 tests. In the consented Realtek run from zero target processes and sessions, the broker returned unconfirmed after 20.248 s. The sequence stopped before Next or Liked. Inspection found seven target processes and a renderer document with no exact GSMTC session. A later read found an enabled My Wave Play button in the selected page. This does not establish whether the button was invoked before the deadline or why the cold run yielded no session. D147 keeps the verified URI implementation active. No microphone, capture or inference was used.
+
+## Closed client to Liked executor run · 2026-12-17
+
+The Windows PowerShell 5.1 `-Inspect` preflight verified the effective handler and build `5.132.0.r22696840`. The initial silent control probe found one My Wave group and one enabled Play button with Invoke support. A normal window close left zero verified client processes and zero exact media sessions. Windows reported the Realtek speakers as the default render endpoint.
+
+The run used `jarvis.music.execute_music(MusicAction.DEFAULT)` and then `jarvis.music.execute_music(MusicAction.LIKED)` with `PYTHONPATH=src` in the linked branch checkout. Each call traversed the standard-user broker and packaged PowerShell adapter. The runner performed the final addressed pause separately because pause is outside the music command contract.
+
+| Step | Result |
+| --- | --- |
+| Cold My Wave | `playing` in 11.361 s from the typed call. The exact session reported Playing and the My Wave page control reported Pause. The client was launched with the two renderer flags and the Play control was invoked after staying ready for 1 s. |
+| Liked | `playing` in 8.197 s from the typed call. The PID and window handle matched the cold client. The Liked header reported Pause while the exact session reported Playing. Item identity changed in memory. |
+| Addressed pause | `TryPauseAsync` returned true and the exact session reported Paused. Follow-up `-Inspect` still reported Paused. |
+
+The harness exited 0. Zero competing sessions were present in this run. D131 and D138 supply the live competing-session evidence. Realtek playback was verified through the player and Windows state. No audio was captured. Profile, sign-in, microphone, TTS, inference and Next were outside this run. No item metadata or account details were retained.
+
+The no-device Windows fixture verified rejection of an unverified installation, an already open client with no addressable session, and a disabled or ambiguous My Wave control. It also checked startup expiry without Invoke, delayed readiness, one Invoke per launch and both outcomes of verification. The wait rejects either a Pause label without GSMTC Playing or GSMTC Playing without the Pause label. `powershell -NoProfile -NonInteractive -File tests/music_wave_fixture.ps1` and `python -B -X utf8 -m unittest discover -s tests` passed with the split dependency paths. The first suite invocation through the S1 venv executable failed on temporary file writes in this checkout. The base CPython executable with both dependency directories on `PYTHONPATH` passed all 149 tests in place.

@@ -1,17 +1,13 @@
 # Current handoff · 2026-12-17
 
-**Release.** Daily-use `main` and the `v0.2.0` tag resolve to `f0e2bc8`. The release baseline passed 139 offline tests. [Acceptance](ACCEPTANCE.md)
+**Release.** Daily-use `main` and `v0.2.0` resolve to `f0e2bc8`. S11 was delivered in the separate `codex/yandex-music` worktree. [MVP acceptance](ACCEPTANCE.md)
 
-**S11 open (D140–D148).** The linked worktree contains the separate executor and Windows voice wiring. Cold URI playback, active keep, Next, warm Liked and same-track resume were verified in the recorded trials. The URI can leave Collection unresponsive. The My Wave button preserved navigation after a normal launch and was confirmed at 5.369 s in a prepared window, then timed out at 20.248 s through the cold broker. The delivered executor retains the exact-build URI. [Evidence](MUSIC_RESEARCH.md#my-wave-button-qualification--2026-12-17)
+**S11 complete (D149–D150).** The executor launched the fully closed Windows client `5.132.0.r22696840`, verified My Wave in 11.361 s, and verified Liked in 8.197 s in the same PID and window with a changed item. The final addressed pause left the exact session Paused. Realtek was the default render endpoint. The qualified My Wave page control replaces URI dispatch. [Live and offline evidence](MUSIC_RESEARCH.md#closed-client-to-liked-executor-run--2026-12-17)
 
-**Next unchecked task.** Resolve Liked navigation after cold My Wave or qualify a reliable replacement for URI startup. Profile observations are owner-operated. The packaged handler check and 148 offline tests passed. Open a new Chat H on Codex Harness, 6.2 Sol at Medium effort. D148 records the test scope supplied in the next prompt. [Chat H prompt](CHATS.md#chat-h)
+**Verification.** Windows PowerShell 5.1 `-Inspect` verified the cold baseline and final Paused state. `powershell -NoProfile -NonInteractive -File tests/music_wave_fixture.ps1` passed. Base CPython with the split S0/S1 dependencies on `PYTHONPATH` passed 149 tests with `python -B -X utf8 -m unittest discover -s tests`. There are no S11 exit blockers. A different player build needs requalification before cold My Wave or Liked automation.
+
+**Next unchecked feature.** Start S12 only when requested, in a new Chat I on Codex Harness with 6.2 Sol at Medium effort. [Chat I](CHATS.md#chat-i)
 
 ```text
-Продолжи S11 в существующем worktree codex/yandex-music. Начни с docs/CONTEXT.md и D145–D148. Сохрани main на f0e2bc8.
-
-Цель одна. Доведи до успешного сквозного прогона на реальном Windows-клиенте через готовый исполнитель: полностью закрытая Яндекс Музыка → холодный запуск и подтверждённое воспроизведение «Моей волны» → из того же клиента запуск «Мне нравится» с подтверждённой сменой плейлиста → пауза. Закрой относящиеся к этому сценарию ветки исполнения и отметь S11 после прохождения его критериев. Next, остальные функции и новые этапы сейчас не трогай.
-
-Я явно разрешаю запуск, штатное закрытие и перезапуск Яндекс Музыки, а также звук на Realtek для этого сценария. Тестируй самостоятельно и не запрашивай повторного согласия на эти проверки. Микрофон, TTS и ChatGPT для тестов не используй. Профиль и вход не открывай. Сначала проверяй диагностику без звука, а уже подтверждённые шаги отдельно не гоняй. Новый живой прогон делай только для оставшейся гипотезы или финальной проверки после исправления.
-
-Основная модель — 6.2 Sol, Medium. Для небольших независимых задач используй лёгких подагентов на Low: 6.2 Sol для кода, 5.6 Luna для простого чтения и сверки, если доступна. Давай им только нужный контекст. Сквозной тест веди один раз из основного чата, чтобы подагенты не повторяли его и не тратили лимит. Зафиксируй результаты в docs и сделай локальный коммит. Если остаток лимита снизится до 7%, сохрани чекпойнт и остановись.
+MVP принят, S11 закрыт в отдельном worktree. Начинай S12 по AGENTS.md, docs/TASKS.md и docs/ROADMAP.md. Проверь GigaAM-v4 на существующих фикстурах и замерах: wake, вопросы, ложные срабатывания, память, CPU и задержка против Vosk. Сначала офлайн, без живого микрофона. Не заменяй Vosk, пока не будет убедительных сравнений. Перед любым тестом с микрофоном или звуком предупреди меня и дождись согласия. Обнови документацию и дай следующий промпт.
 ```
