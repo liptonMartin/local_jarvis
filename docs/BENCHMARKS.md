@@ -434,3 +434,12 @@ The owner approved the Intel Smart Sound microphone and Realtek speakers for the
 | M5 Escape during playback | The real-console Escape path interrupted the undrained phrase, logged the buffer stop 2,909.5 ms after DAC onset, reset to idle and shut down. Microphone closed throughout. `ESCAPE_PLAYBACK pass=1`. |
 
 The owner confirmed hearing one complete M2 answer with no greeting, and confirmed that Escape stopped a phrase they could still hear. In the music trial the owner was about two metres away and missed the chance to issue the M4 command during playback. The M4 continuation and M5 voice exit remain open (D113). All four audio loops shut down. The local logs passed checks for request count, phrase drains, event order and the absence of a microphone in the Escape window.
+
+### Cued M4 and M5 windows · 2026-12-17
+
+The owner approved two windows of up to 33 s with the Intel Smart Sound microphone and Realtek speakers. The one-shot visual cue appeared at the second phrase in M4 and the first phrase in M5. Both windows used the fake provider and shut down with zero input gaps, queue drops, host overflows or unexpected blocks. No inference was sent.
+
+| Window | Measured and owner-confirmed outcome |
+| --- | --- |
+| M4 at two metres with moderate music | The owner said the requested command, heard the second phrase cut and heard the short reply about the umbrella. Barge onset to output stop was 331.1 ms. Exactly one fully played phrase was retained in the follow-up history. The shortening prompt matched as «давай короче» and the two continuation phrases drained in 3,223.5 ms from first onset. `M4_CONTINUATION pass=1`. |
+| M5 voice exit during playback | The owner said «Джарвис, отбой» once during the phrase and heard the stop. Barge onset to output stop was 502.2 ms. The first endpoint after the barge was a question and no `voice_exit` reset occurred. `M5_EXIT pass=0`. |

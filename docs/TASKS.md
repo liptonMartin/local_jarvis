@@ -160,6 +160,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Speaking-cue checkpoint · 2026-12-17.** D114 adds a one-shot start cue for the target phrase, whose offline Piper buffer measured 9.85 s. From `.venv-s1` with `PYTHONPATH=src;.;.venv/Lib/site-packages`, `-m unittest discover -s tests` passed 139 tests and `compileall -q tools/latency_live.py tests/test_s10.py` passed. Live M4 and M5 voice results remain pending. Continue here on 6.2 Sol at Medium.
 
+**Cued live checkpoint · 2026-12-17.** M4 passed with a 331.1 ms stop, one exact heard phrase in history and an owner-confirmed shorter reply at two metres with moderate music. The shortening request matched after loss of «Стоп». M5 stopped in 502.2 ms, but the first endpoint after the owner's voice command was a question and there was no voice exit. Verified ordered cue, interruption, endpoint, drain and shutdown evidence in the local logs. Both windows used local fixtures. **HOLD**, S3 and S10.3 open. Next unchecked work is offline diagnosis of the M5 exit classification, followed by a local retest only with fresh consent. [Live evidence](BENCHMARKS.md#cued-m4-and-m5-windows--2026-12-17).
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request
