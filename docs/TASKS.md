@@ -186,6 +186,8 @@ Chat H · accepted MVP, separate request
 
 **Public-interface checkpoint · 2026-12-17.** D125 records the source review and a successful read-only registry check for the installed `yandexmusic` URI handler. No documented programmable path for both required scenarios was identified. The community `play-vibe` lead is unqualified. No new playback trial or runtime test ran. `git diff --check` passed. The next unchecked task remains desktop qualification with a documented path and fresh consent for audio. [Evidence](MUSIC_RESEARCH.md#public-interface-review--2026-12-17)
 
+**Windows documentation follow-up · 2026-12-17.** D126 records the read-only file version check (`5.132.0.r22696840`, exit 0) and the current desktop guidance review. No new documented route for the two required scenarios was found. No live tests or runtime changes. `git diff --check` passed. The next unchecked item is to qualify both operations when vendor documentation is available. [Evidence](MUSIC_RESEARCH.md#follow-up-on-current-windows-documentation--2026-12-17)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8
