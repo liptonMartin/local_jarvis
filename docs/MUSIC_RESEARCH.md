@@ -140,3 +140,5 @@ The owner elected to keep the documented-interface requirement, exclude UI Autom
 ## Cold My Wave production support follow-up · 2026-12-17
 
 D128 verified audible cold playback through `yandexmusic://play-vibe?seeds=user:onyourwave` on build `5.132.0.r22696840`. The registered handler still resolves to that build. Yandex's current product and help pages describe My Wave in the desktop client. The reviewed official material provides no published external playback contract for this Windows URI or its seed parameter. The community desktop example is evidence of implementation use. No new cold playback attempt or vendor contact took place. D139 retains the production interface requirement. [Yandex Music for desktop](https://music.yandex.ru/download/) · [Yandex My Wave help](https://yandex.ru/support/music/ru/my-wave-and-recommendation) · [Community desktop URI example](https://4pda.to/forum/index.php?showtopic=1090220&st=960)
+
+The owner subsequently approved production use of the URI on the verified build only (D140). Check the effective handler and exact executable version before dispatch. An updated or unexpected client requires separate qualification.

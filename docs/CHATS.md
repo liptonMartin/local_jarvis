@@ -60,10 +60,10 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-**S11** Warm resume, cold My Wave on the installed build, audible addressed Next, and Liked navigation and automatic confirmation are verified within their recorded test conditions. Resolve cold My Wave production interface support (D139).
+**S11** Warm resume, cold My Wave on the installed build, audible addressed Next, and Liked navigation and automatic confirmation are verified within their recorded test conditions. Implement the separate executor under D140's exact-build restriction.
 
 ```text
-Продолжи S11 в привязанном worktree codex/yandex-music. Прочитай docs/CONTEXT.md и D138–D139. Переход к «Мне нравится» и автоматическое подтверждение запуска проверены. Разреши вопрос официальной поддержки холодного URI «Моей волны»: нужна документация Яндекса, ответ его поддержки или моё явное согласие использовать URI только на проверенной сборке. После квалификации подключи отдельный исполнитель. Перед любым тестом со звуком или микрофоном получи новое согласие. Сохрани main на f0e2bc8.
+Продолжи S11 в привязанном worktree codex/yandex-music. Прочитай docs/CONTEXT.md и D138–D140. Переход к «Мне нравится» и автоматическое подтверждение уже проверены. Разрешаю холодный URI «Моей волны» только на сборке 5.132.0.r22696840. Подключи отдельный исполнитель по D122 с проверкой версии, точным выбором медиасеанса и отказом на неизвестной сборке. Перед любым тестом со звуком или микрофоном получи новое согласие. Сохрани main на f0e2bc8.
 ```
 
 

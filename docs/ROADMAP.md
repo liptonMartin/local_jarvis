@@ -29,6 +29,6 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. Qualify UI Automation only for explicit Liked playback (D135).
 4. Keep S12 speech qualification separate. Design remote action transport and optional Codex routing after local music works.
 
-D124 verified warm resume. D128 verified audible cold My Wave on the installed build. D129 sets the updated scope. D131 verifies audible addressed Next. D137 verifies audible Liked playback from an open playlist page. D138 verifies navigation from a non-Liked page and automatic confirmation from paused playback on the tested build with the accessibility flags. The playback gate remains open pending production qualification of the cold My Wave interface (D139).
+D124 verified warm resume. D128 verified audible cold My Wave on the installed build. D129 sets the updated scope. D131 verifies audible addressed Next. D137 verifies audible Liked playback from an open playlist page. D138 verifies navigation from a non-Liked page and automatic confirmation from paused playback on the tested build with the accessibility flags. D140 accepts cold My Wave on the verified build only. Executor implementation and the S11 exit checks remain open.
 
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)
