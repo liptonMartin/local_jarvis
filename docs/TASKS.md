@@ -184,6 +184,8 @@ Chat H · accepted MVP, separate request
 
 **Paused-track checkpoint · 2026-12-17.** D124 records successful addressed resume of the owner-prepared item. Windows reported Playing 105 ms after the request and the owner heard the item. After a complete close and reopen, a brief eligible session disappeared before the guarded test could send Play. A separately approved immediate repeat returned true and briefly reported Playing, but the session disappeared and the owner heard silence. The competing session retained its playback state. S11 remains open, with no production changes. [Evidence](MUSIC_RESEARCH.md#paused-track-control-and-reopen--2026-12-17)
 
+**Public-interface checkpoint · 2026-12-17.** D125 records the source review and a successful read-only registry check for the installed `yandexmusic` URI handler. No documented programmable path for both required scenarios was identified. The community `play-vibe` lead is unqualified. No new playback trial or runtime test ran. `git diff --check` passed. The next unchecked task remains desktop qualification with a documented path and fresh consent for audio. [Evidence](MUSIC_RESEARCH.md#public-interface-review--2026-12-17)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8

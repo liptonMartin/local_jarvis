@@ -29,4 +29,6 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. Leave the first release open if closed-app playback or My Wave cannot be started as required. UI Automation falls outside the approved playback path.
 4. Keep S12 speech qualification separate. Design remote action transport and optional Codex routing after local music works.
 
+The playback gate remains open after the documented-interface review (D125). Resume qualification when a documented Windows playback path covers both cold resume and My Wave.
+
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)
