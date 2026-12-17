@@ -60,11 +60,10 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-
-**S11** The closed-client gate did not pass. Determine whether the documented playback route can work with a known resumable item before revisiting cold My Wave.
+**S11** Warm resume is verified. Further work needs a documented playback path that satisfies the cold-resume and My Wave requirements.
 
 ```text
-Продолжи S11 в worktree codex/yandex-music по docs/CONTEXT.md и D123. Перед звуком согласуй динамики, сценарий и длительность. Проверь адресный Play на заведомо поставленном на паузу треке, затем штатно закрой и открой клиент и сравни состояние. Проверь «Мою волну» без очереди только через документированный интерфейс. Если весь сценарий не проходит, оставь S11 открытым. Сохрани main для ежедневного запуска.
+Продолжи S11 в worktree codex/yandex-music по docs/CONTEXT.md и D124, если есть документированный интерфейс для холодного запуска. Учти, что адресный Play на паузе работает, а после перезапуска краткий Playing не дал звука. Проверь реальное продолжение трека и «Мою волну» без очереди. Перед звуком согласуй устройство, сценарий и длительность. Оставь S11 открытым, если полный сценарий не подтверждается. Сохрани main для ежедневного запуска.
 ```
 
 ## Chat I

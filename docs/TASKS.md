@@ -182,6 +182,8 @@ Chat H · accepted MVP, separate request
 
 **Cold-launch checkpoint · 2026-12-17.** D123 records two owner-consented cold trials. Windows opened the verified Yandex Music Shell entry and exposed a matching session. Trial one accepted Play at 3.384 s, but yielded no confirmed or audible playback. Trial two exposed Closed with Play disabled and never became eligible. The competing session retained its playback state in both. S11 remains open. No runtime changes. Next possible qualification is a deliberately paused item as a warm control and a normal close/reopen test with fresh consent. [Trial details](MUSIC_RESEARCH.md#cold-launch-trials--2026-12-17)
 
+**Paused-track checkpoint · 2026-12-17.** D124 records successful addressed resume of the owner-prepared item. Windows reported Playing 105 ms after the request and the owner heard the item. After a complete close and reopen, a brief eligible session disappeared before the guarded test could send Play. A separately approved immediate repeat returned true and briefly reported Playing, but the session disappeared and the owner heard silence. The competing session retained its playback state. S11 remains open, with no production changes. [Evidence](MUSIC_RESEARCH.md#paused-track-control-and-reopen--2026-12-17)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8

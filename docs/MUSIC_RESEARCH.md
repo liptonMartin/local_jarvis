@@ -52,3 +52,15 @@ For any future inference with Codex, verify plan eligibility and the existing cr
 | Stable-ready check | A guard detected the app still running from the first trial and exited before reopening or issuing Play. The repeat successfully closed the app via its own window, verified zero target processes, and reopened it. The target session appeared at 3.221 s in Closed with Play disabled. No eligible state appeared by 15.154 s. The probe did not send Play. |
 
 In both trials the one competing session retained its starting playback state. Cold launch identifies the intended player, while the measured Play path failed to start and verify audio. The trials did not independently establish the restored queue contents, qualify warm resume on a deliberately paused known item, or demonstrate My Wave from a known empty state. Keep the release gate open. No runtime implementation was added.
+
+## Paused-track control and reopen · 2026-12-17
+
+The owner prepared a playing item and paused it in the signed-in desktop app. Consent covered Realtek speaker output and the bounded trials. A Windows PowerShell 5.1 probe outside the sandbox used the same Shell entry and exact `ru.yandex.desktop.music` GSMTC match as D123. Item identity was compared in memory using title, artist and album. Only equality was reported. No track names, account information or audio were recorded. No microphone or inference was used.
+
+| Trial | Observed |
+| --- | --- |
+| Warm Play on the prepared pause | `Paused` and Play enabled at entry. `TryPlayAsync` returned true in 13 ms. Windows reported Playing by 105 ms and the item metadata matched. Addressed Pause returned true and restored Paused. The owner heard the same item. |
+| Close and reopen after the warm control | A normal window close removed all target processes and the GSMTC session. On reopen the exact session reported Paused with Play enabled at 2.820 s and was absent at 2.930 s. The probe's 900 ms readiness guard prevented issuing Play. No later eligible session appeared within 15.029 s. The owner heard no audio. |
+| Repeat cold launch with immediate Play | The owner prepared a paused item again and explicitly approved another test. The normal close again removed all target processes and the session. Play was sent at the first eligible exact match, 2.906 s after launch. It returned true in 14 ms and Windows reported Playing 95 ms after the request. Observed media metadata differed from the prepared item. The target session disappeared before the scheduled addressable pause. The owner heard no audio. |
+
+The single other media session retained its playback state in both runs. The 105 ms warm measurement is from play request to Windows playback status. Audible onset was not instrumented. Warm resume is verified. The cold attempt demonstrates that an accepted command and a brief Playing status alone cannot certify playback on this client. Neither audible cold resume nor My Wave playback from empty context was established.
