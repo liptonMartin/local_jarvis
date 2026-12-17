@@ -173,7 +173,7 @@ Chat G · Codex, High effort if offered · S9
 Chat H · accepted MVP, separate request
 
 
-- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Audible addressed Next is verified (D131). The owner verified Liked playback from the prepared page via UI Automation (D137). Qualify navigation from normal client state and automatic playback confirmation. Confirm the production interface for cold My Wave.
+- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Audible addressed Next is verified (D131). The owner verified Liked playback from the prepared page (D137). From a non-Liked page with the client paused, both navigation and automated playback confirmation passed with the two accessibility flags (D138). Confirm the production interface for cold My Wave (D139).
 - [ ] Wire the explicit local phrases for default playback, Liked playback and Next to the separate executor after qualification.
 - [ ] **Exit:** The default action keeps active playback, resumes a paused item in the open client, or starts My Wave on cold launch. Liked playback replaces the active selection. Next advances once in the intended client. Other players are unaffected. Report failures and leave the exit open if qualification is incomplete.
 
@@ -197,6 +197,8 @@ Chat H · accepted MVP, separate request
 **Effective handler checkpoint · 2026-12-17.** The current Windows association resolves the expected executable and command for the installed build. The read-only association and unregistered-scheme probes exited 0. Inspection of the startup and tray command surface found no addressed Liked playback operation. The owner retained the current interface requirements and left S11 open (D134). The next unchecked item remains supported Windows playback qualification. [Evidence](MUSIC_RESEARCH.md#effective-windows-handler-and-qualification-hold--2026-12-17)
 
 **Liked UI Automation checkpoint · 2026-12-17.** Two consented launches distinguished shell-only UIA from the working two-flag access configuration. One addressed header Invoke started Liked and replaced the queue per the owner's observation. The 5.68 s automated check returned unconfirmed. D135–D137 leave the remaining navigation, automatic verification and cold My Wave gates open. [Evidence](MUSIC_RESEARCH.md#windows-ui-automation-trial-for-liked--2026-12-17)
+
+**Liked navigation and My Wave support checkpoint · 2026-12-17.** Windows PowerShell 5.1 UIA and GSMTC probes exited 0. D138 records navigation through Collection and automatic confirmation at 5.621 s, with addressed pause restored and one competing session unchanged. D139 records the read-only build check and targeted review of current vendor documentation. No production URI contract was found. Next unchecked work is the cold My Wave production interface decision, followed by executor integration. [Liked evidence](MUSIC_RESEARCH.md#liked-navigation-and-automated-confirmation--2026-12-17) · [My Wave evidence](MUSIC_RESEARCH.md#cold-my-wave-production-support-follow-up--2026-12-17)
 
 ## S12 · Speech model qualification
 
