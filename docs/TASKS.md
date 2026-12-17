@@ -194,6 +194,8 @@ Chat H · accepted MVP, separate request
 
 **Audible Next and Liked research checkpoint · 2026-12-17.** The owner heard one addressed Next, and Windows showed a different Playing item at 951 ms with the competing session state preserved. Read-only ASAR inspection distinguished playlist navigation from playback and found no addressed Liked playback route on the installed build. D131–D133 retain the production interface and Liked qualification gates. No executor changes. [Evidence](MUSIC_RESEARCH.md#audible-next-and-liked-playlist-interface-review--2026-12-17)
 
+**Effective handler checkpoint · 2026-12-17.** The current Windows association resolves the expected executable and command for the installed build. The read-only association and unregistered-scheme probes exited 0. Inspection of the startup and tray command surface found no addressed Liked playback operation. The owner retained the current interface requirements and left S11 open (D134). The next unchecked item remains supported Windows playback qualification. [Evidence](MUSIC_RESEARCH.md#effective-windows-handler-and-qualification-hold--2026-12-17)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8
