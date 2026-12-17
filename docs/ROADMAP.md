@@ -33,11 +33,12 @@ D124 verified warm resume. D129 sets the updated scope. D131 verifies audible ad
 
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)
 
-## Second-release revision under review
+## Second release · local acknowledgements and music
 
-S11 provides the qualified music executor (D150). The proposed release adds local audible acknowledgement and broader local intent recognition on top of that work (D151–D152).
+S11 provides the qualified Windows music executor (D150). The owner confirmed the interaction and host scope in D153. The exact greeting pool is under review in D154.
 
-- Keep Vosk as the standard recognizer, GigaAM-v4 in the comparison path and Piper for speech output.
-- Measure an owner-approved random local acknowledgement on an isolated wake. Keep the continuation decision so a question attached to the wake goes straight to dialogue.
-- Route complete music commands after an attached wake or in the listening turn opened by an isolated wake. Start a short local acknowledgement before dispatch. Verify the addressed action and report failure if playback cannot be confirmed.
-- Confirm the host, the generic command default, explicit playback targets, phrase coverage, and acknowledgement wording with the owner. Keep offline checks for quoted, negated and ambiguous commands and require consent for live audio verification.
+- Keep Vosk as the standard recognizer, GigaAM-v4 in the comparison path and Piper for speech output. Keep the current Windows laptop as the music target.
+- For isolated «Джарвис», play one locally prepared Piper reply from the owner-approved pool. Randomize the choice and avoid consecutive repeats. Measure name-end-to-audible onset against a 1 s target. For an attached question, preserve the continuation and use the existing dialogue path with one answer and zero greeting.
+- Route complete music commands locally after an attached wake or in the listening turn opened by an isolated wake. Recognize common aliases and polite variants. Quoted, negated, ambiguous and named-song requests must cause no playback action.
+- Keep active playback or resume a paused item for «включи музыку» and «включи песню». Start My Wave when no item can be resumed. Explicit My Wave, resume, Liked and Next select separate actions. Verify that explicit My Wave replaces a different active selection.
+- Start a local acknowledgement before dispatch and measure command-end-to-audible onset against a 1 s target. Verify the addressed playback separately and speak briefly if the result cannot be confirmed. Check the local routes with a fake provider before owner-consented audio verification. Keep remote transport deferred.

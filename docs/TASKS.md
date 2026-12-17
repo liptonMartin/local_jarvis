@@ -208,10 +208,11 @@ Chat H · accepted MVP, separate request
 
 ## Second-release design checkpoint · 2026-12-17
 
-- [ ] Confirm D151–D152 with the owner and agree on the phrase pool, music command behavior and host scope. Continue Chat H on Codex Harness, 6.2 Sol at Medium.
-- [ ] After confirmation, specify and implement the acknowledgement, intent routing and acceptance cases. Keep S11 executor evidence as the baseline.
+- [x] Confirm the host, voice behavior and music semantics with the owner (D153).
+- [ ] Confirm the final isolated-wake pool (D154). Continue Chat H on Codex Harness, 6.2 Sol at Medium.
+- [ ] After design confirmation, implement acknowledgement, intent routing and acceptance cases. Keep S11 executor evidence as the baseline.
 
-Verified the clean S11 worktree at `5b1cd16`, its voice routing and the recorded D150 results against the repository. No live tests or runtime changes in this design round. Next unchecked item is the owner design round. [Draft roadmap](ROADMAP.md#second-release-revision-under-review) · [Resume prompt](CHATS.md#chat-h--second-release-design)
+D150 is the recorded baseline at `5b1cd16`. The documentation checkpoint passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is the final pool. [Roadmap](ROADMAP.md#second-release--local-acknowledgements-and-music) · [Resume prompt](CHATS.md#chat-h--second-release-design)
 
 ## S12 · Speech model qualification
 

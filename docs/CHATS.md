@@ -78,7 +78,7 @@ The current live checks are tracked under Chat G.
 Continue in the same chat on Codex Harness, 6.2 Sol at Medium, until the requirements are confirmed.
 
 ```text
-Продолжим Grillme по второму релизу. Возьми за основу S11 из codex/yandex-music и предложения D151–D152. Согласуем реплики на «Джарвис», быстрый отклик на музыку, значения команд и куда они отправляются. После согласования закрепи план и критерии приёмки.
+Подтверждаю пул реплик для «Джарвис»: [выбранные фразы]. Заверши Grillme по второму релизу и обнови план и критерии приёмки по D153.
 ```
 
 ## Chat I
