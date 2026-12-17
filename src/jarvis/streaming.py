@@ -129,13 +129,14 @@ async def stream_answer(
         )
     first_delta = False
     first_phrase = False
-    printed = False
 
     async def consume() -> None:
         while True:
             phrase = await phrases.get()
             if phrase is None:
                 return
+            if show_dialogue:
+                print(f"Джарвис: {phrase}", flush=True)
             result = await speak(phrase)
             if result is False:
                 continue
@@ -178,11 +179,6 @@ async def stream_answer(
                     elapsed_s=f"{now - started:.3f}",
                     at_monotonic=f"{now:.6f}",
                 )
-            if show_dialogue:
-                if not printed:
-                    print("Джарвис: ", end="", flush=True)
-                    printed = True
-                print(delta, end="", flush=True)
             for phrase in segmenter.feed(delta):
                 announce_phrase(phrase)
                 await phrases.put(phrase)
@@ -202,8 +198,6 @@ async def stream_answer(
         await asyncio.gather(consumer, return_exceptions=True)
         raise
     finally:
-        if printed:
-            print()
         if not consumer.done():
             consumer.cancel()
             await asyncio.gather(consumer, return_exceptions=True)

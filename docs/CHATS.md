@@ -52,7 +52,7 @@ The current live checks are tracked under Chat G.
 
 ## Chat G
 
-**S9–S10 · S10.3 is open.** Continue in the current Codex Harness chat on 6.2 Sol at Medium effort. The [handoff](CONTEXT.md) records the remaining checks and [ACCEPTANCE](ACCEPTANCE.md) holds the evidence. The release verdict is **HOLD**.
+**S9–S10 · personal-use release accepted.** S10.3 still has engineering follow-ups. Continue on 6.2 Sol at Medium effort if working on those checks. The [handoff](CONTEXT.md) and [acceptance record](ACCEPTANCE.md) preserve the known exceptions.
 
 ```text
 Продолжи S10.3 по docs/CONTEXT.md и docs/ACCEPTANCE.md с D115. M4, M2 и Escape подтверждены. Офлайн разбери, почему после остановки звука по «Джарвис, отбой» M5 получила вопрос вместо выхода. Проверь точный выход и контрольные цитаты. Согласуй звук и микрофон перед следующим локальным окном. Сохрани «Джарвис», обе ветки сравнения и D95.
@@ -63,7 +63,7 @@ The current live checks are tracked under Chat G.
 **S11** Start only after the owner requests the next release on top of an accepted MVP.
 
 ```text
-MVP принят. Начинай S11 по AGENTS.md, docs/CONTEXT.md и docs/ROADMAP.md. Проверь управление установленной Яндекс Музыкой и реализуй «Джарвис, включи музыку». Убедись, что команда не затрагивает другие плееры. Перед тестом с воспроизведением звука предупреди меня и дождись согласия. Проверь результат и обнови документацию.
+Личный MVP v0.2.0 принят. Начинай S11 по docs/CONTEXT.md и docs/ROADMAP.md. Создай ветку codex/yandex-music на GitHub от стабильного main. Проверь адресное управление Яндекс Музыкой и реализуй «Джарвис, включи музыку». Проверь, что другие плееры продолжают работать как прежде. Перед звуком или микрофоном согласуй условия. После проверки подготовь PR в main.
 ```
 
 ## Chat I

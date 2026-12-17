@@ -3,16 +3,16 @@
 **Date:** 2026-12-17 (S10 audit 2026-12-15, S10.3 evidence 2026-12-15–17)
 **Scope:** [release rule](MVP.md#targets-and-evidence), scenarios M1–M8, resource and spend targets, privacy, restart and troubleshooting instructions, S10 audit evidence and S10.3 live/offline evidence.
 
-**Verdict: HOLD — the MVP is not accepted yet.**
+**Verdict: personal-use MVP accepted with documented exceptions · local release `v0.2.0` (D117).**
 
-The S10 audit's offline, privacy, cost and outbound checks still pass, and S10.3 materially improved the owner's live wake path. The release rule is still not met:
+The S10 audit's offline, privacy, cost and outbound checks still pass. The owner accepted the measured personal-use limitations:
 
 - S3 owner live recall now passes (isolated 3/3, continuous 5/5, negatives 4/4 twice, no input gaps), but the synthetic Piper Denis isolated replay remains **0/3** (S9 protocol **0/20**) and synthetic wake qualification remains open. Live acceptance is scoped to the owner’s voice (D98).
 - M2 passed on the standard voice path and M4 passed at two metres with moderate music. M5 has evidence for standalone exit, idle reset and Escape during an active phrase. Voice exit on the interruption utterance remains open (D113, D115).
 - The one-second greeting target is still missed. The exact M1 ChatGPT retest took **3741.8 ms** from name end to device onset.
 - The clean S1 install passed (D102). Owner-only M8 passed under the agreed personal-use scope (D98).
 
-S11 has not started.
+The engineering checks for synthetic wake qualification and voice exit during playback remain open. The standalone exit and Escape paths are available in the release. S11 has not started.
 
 ## Codex handoff verification · 2026-12-16
 
@@ -163,4 +163,4 @@ Use the [current ChatGPT setup](../README.md#run-chatgpt-through-the-subscriptio
 3. **Latency.** The exact ChatGPT M1 check took 3741.8 ms at the device. The one-second target remains missed. Earlier timing samples and prewarm evidence are in [BENCHMARKS](BENCHMARKS.md).
 4. **Barge onset trade-off.** The 240 ms onset removed the reproduced 160 ms false trigger and still interrupted in the controlled live overlap test; longer non-speech transients remain a limitation. S8's live timings at 160 ms are historical.
 
-**Next task.** Diagnose the remaining M5 classification offline. Obtain fresh consent for any local retest. The S3 exit remains open under the owner-only scope in D98. Re-apply the release rule before S11. [Chat G](CHATS.md#chat-g)
+**Next release.** Start S11 on the separate music branch when requested. Keep M5 classification and S3 qualification as follow-up engineering checks. Obtain fresh audio consent for any local retest. [Delivery order](ROADMAP.md) · [Chat H](CHATS.md#chat-h)

@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from datetime import datetime
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .config import ConfigError, load_config
 from .chatgpt import ChatGPTPlanProvider
@@ -16,6 +19,24 @@ from .metrics import TurnTiming
 from .output import ERROR_PHRASES
 
 KEY_PATH = Path(".jarvis-local/deepseek.key")
+DIALOGUE_LOG_DIR = Path(".jarvis-local/dialogue")
+
+
+class LoggedConsole:
+    """Mirror console output to the opt-in text log without redirecting input."""
+
+    def __init__(self, console, log):
+        self.console = console
+        self.log = log
+
+    def write(self, text: str) -> int:
+        written = self.console.write(text)
+        self.log.write(text)
+        return written
+
+    def flush(self) -> None:
+        self.console.flush()
+        self.log.flush()
 
 
 def build_provider(config, telemetry, *, confirm_plan_only: bool = False):
@@ -272,6 +293,8 @@ def main(argv=None) -> None:
                         help="Directory containing installed local voice models")
     parser.add_argument("--confirm-plan-only", action="store_true",
                         help="Confirm that ChatGPT paid credits are disabled and the balance is zero")
+    parser.add_argument("--session-log", action="store_true",
+                        help="Save console dialogue and diagnostics under .jarvis-local/dialogue")
     parser.add_argument("--input-device", type=int, default=None,
                         help="WASAPI input index; default is the system default input")
     parser.add_argument("--output-device", type=int, default=None,
@@ -281,6 +304,8 @@ def main(argv=None) -> None:
     parser.add_argument("--output-name", default=None,
                         help="Case-insensitive substring of a WASAPI output device name")
     args = parser.parse_args(argv)
+    if args.session_log and args.set_deepseek_key:
+        parser.error("--session-log cannot be combined with --set-deepseek-key")
     if args.set_deepseek_key:
         try:
             path = store_key_interactive(KEY_PATH)
@@ -292,16 +317,34 @@ def main(argv=None) -> None:
             raise SystemExit(2) from None
         print(f"Ключ DeepSeek сохранён в {path}. Ввод был скрыт.")
         raise SystemExit(0)
-    try:
-        code = asyncio.run(run(
-            args.config, voice=args.voice, live_greeting=args.live_greeting,
-            speech_cache=args.speech_cache,
-            input_device=args.input_device, output_device=args.output_device,
-            input_name=args.input_name, output_name=args.output_name,
-            confirm_plan_only=args.confirm_plan_only,
-        ))
-    except KeyboardInterrupt:
-        code = 0
+    with ExitStack() as stack:
+        if args.session_log:
+            try:
+                DIALOGUE_LOG_DIR.mkdir(parents=True, exist_ok=True)
+                started = datetime.now().astimezone()
+                log = stack.enter_context(NamedTemporaryFile(
+                    mode="w", encoding="utf-8", buffering=1, delete=False,
+                    dir=DIALOGUE_LOG_DIR, prefix=started.strftime("jarvis-%Y%m%d-%H%M%S-"),
+                    suffix=".log",
+                ))
+            except OSError:
+                print("Не удалось открыть локальный журнал Jarvis.", file=sys.stderr)
+                raise SystemExit(2) from None
+            stack.enter_context(redirect_stdout(LoggedConsole(sys.stdout, log)))
+            stack.enter_context(redirect_stderr(LoggedConsole(sys.stderr, log)))
+            log_path = DIALOGUE_LOG_DIR / Path(log.name).name
+            print(f"Локальный журнал: {log_path}", flush=True)
+            print(f"Запуск: {started.isoformat(timespec='seconds')}", flush=True)
+        try:
+            code = asyncio.run(run(
+                args.config, voice=args.voice, live_greeting=args.live_greeting,
+                speech_cache=args.speech_cache,
+                input_device=args.input_device, output_device=args.output_device,
+                input_name=args.input_name, output_name=args.output_name,
+                confirm_plan_only=args.confirm_plan_only,
+            ))
+        except KeyboardInterrupt:
+            code = 0
     raise SystemExit(code)
 
 

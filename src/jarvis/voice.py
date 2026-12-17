@@ -297,7 +297,7 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
             telemetry.event("IDLE", reason="empty")
             return None
         if turn.kind == "question" and config.show_dialogue:
-            print(f"Вы: {turn.text}")
+            print(f"Распознано: {turn.text}", flush=True)
         prompt = GREETING_PROMPT if turn.kind == "greeting" else turn.text
         request = conversation.begin_request(turn.kind, prompt)
         if request is None:

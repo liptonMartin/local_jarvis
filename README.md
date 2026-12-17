@@ -2,7 +2,7 @@
 
 A Russian-speaking Windows assistant for one laptop. Wake it with “Джарвис”, ask a question in the same breath or after a greeting, and continue hands-free. Audio stays local. Text answers use the owner's ChatGPT subscription.
 
-**MVP status · HOLD at S10.3.** The Windows CLI, local Vosk/Piper voice path, streaming ChatGPT, conversation state and voice interruption are implemented. The [acceptance record](docs/ACCEPTANCE.md) lists the remaining live scenarios and setup checks.
+**Personal-use MVP · `v0.2.0`.** The Windows CLI, local Vosk/Piper voice path, streaming ChatGPT, conversation state and voice interruption are ready for the owner's daily use. The [acceptance record](docs/ACCEPTANCE.md) lists the measured limitations and accepted exceptions.
 
 ## Start here
 
@@ -81,6 +81,26 @@ The same config supports voice after the D45 warning and explicit consent. The s
 
 ```powershell
 .\.venv-s1\Scripts\python.exe -X utf8 -m jarvis.cli --config config.chatgpt.example.yaml --confirm-plan-only --voice --input-name Intel --output-name Realtek
+```
+
+### Daily voice launch with a local log
+
+1. Open PowerShell at the project root. Use the existing `.venv-s1` speech environment, local Vosk/Piper models and Jarvis OAuth grant. The setup commands are in this section and [Run the S1 offline speech probe](#run-the-s1-offline-speech-probe-on-windows).
+2. Check that paid credits are disabled or unavailable and the balance is zero in [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage).
+3. Run the launcher below. When it shows `[IDLE]`, address «Джарвис» and ask a question. The launcher selects the Intel microphone and Realtek speakers. Escape resets the conversation in the focused terminal. Ctrl+C closes Jarvis.
+
+```powershell
+.\tools\start_jarvis.ps1 -ConfirmPlanOnly -SessionLog
+```
+
+The console shows `Распознано:` after a question is finalized and `Джарвис:` before each answer phrase is submitted for speech. `[PLAYBACK_DRAIN]` confirms playback completion for a phrase. `[LATENCY]`, `[USAGE]`, `[BARGE_IN]` and error codes record the corresponding events.
+
+`-SessionLog` mirrors the application's console output to a new UTF-8 `.log` file under the ignored `.jarvis-local/dialogue/` directory on each run. The file path appears at startup. The log contains readable dialogue text and diagnostic events, so review it before sharing. Run without `-SessionLog` for console output only. The JSONL conversation transcript remains a separate optional config setting. To find the latest console log:
+
+```powershell
+Get-ChildItem .\.jarvis-local\dialogue\jarvis-*.log |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1 -ExpandProperty FullName
 ```
 
 ## Run the S1 offline speech probe on Windows
@@ -221,7 +241,7 @@ Use the A/B tool's `--diagnose-input` option for a consented microphone-only che
 
 ## Acceptance status (S10)
 
-The S10 audit and S10.3 evidence are recorded in [ACCEPTANCE](docs/ACCEPTANCE.md). The current verdict is **HOLD**. Live ChatGPT text passed. Voice acceptance remains open:
+The [S10 acceptance record](docs/ACCEPTANCE.md) contains the evidence for the personal-use release and the remaining engineering checks:
 
 - M3, M6, M7 and owner-only M8 pass. M1 recorded the exact owner sequence, with 3741.8 ms to audible greeting against the 1,000 ms target. The active provider is ChatGPT through the included plan.
 - S3 remains open. Prior owner wake recall passed isolated 3/3 and continuous 5/5. Synthetic Piper Denis isolated recall remains 0/3, and the S9 replay was 0/20 isolated and 13/20 continuous. The experimental Vosk/GigaAM-v4 post-wake arms remain available in the comparison harness.
