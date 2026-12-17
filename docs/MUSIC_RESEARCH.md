@@ -38,3 +38,17 @@ For any future inference with Codex, verify plan eligibility and the existing cr
 - The local `v0.2.0` tag and clean daily-use `main` were at `f0e2bc8`. A linked checkout on `codex/yandex-music` was created from that tag and attached to the current chat.
 - `Get-StartApps` returned one entry named Яндекс Музыка. Windows PowerShell 5.1 resolved the WinRT manager. Inside the sandbox its request returned `0x80070005`. The approved silent rerun outside the sandbox enumerated one available session and zero exact matches to the Start menu app ID. The observed counts alone say nothing about the session identity in a known paused Yandex client.
 - No app was launched and no audio, microphone, sign-in or inference was used. No S11 implementation or playback test was run. The next check is a controlled player feasibility run. Obtain separate explicit owner consent before sound or microphone use.
+
+
+## Cold-launch trials · 2026-12-17
+
+**Setup.** The installed client reported file version `5.132.0.r22696840`. `Get-StartApps` and the Windows Shell Applications folder both resolved exactly one `ru.yandex.desktop.music` entry. The owner authorized two cold playback attempts on the Windows default WASAPI output, Realtek speakers. No microphone or inference was used.
+
+**Method.** Run the Windows PowerShell 5.1 probe outside the sandbox after its earlier access-denied result. Resolve the exact Shell entry, use [FolderItem.InvokeVerb](https://learn.microsoft.com/en-us/windows/win32/shell/folderitem-invokeverb) to open it, enumerate `GlobalSystemMediaTransportControlsSessionManager.GetSessions()`, and match `SourceAppUserModelId` to the exact app ID. Send at most one `TryPlayAsync()` to a unique eligible session. Confirm playback independently via `GetPlaybackInfo()`.
+
+| Trial | Observed |
+| --- | --- |
+| Immediate addressed Play | Started from zero target processes and sessions. The target session appeared paused and playable at 3.362 s. `TryPlayAsync()` returned true at 3.384 s. Playback never reached observed Playing within 17.097 s, and the target session was then absent. The owner confirmed the app opened without audible playback. |
+| Stable-ready check | A guard detected the app still running from the first trial and exited before reopening or issuing Play. The repeat successfully closed the app via its own window, verified zero target processes, and reopened it. The target session appeared at 3.221 s in Closed with Play disabled. No eligible state appeared by 15.154 s. The probe did not send Play. |
+
+In both trials the one competing session retained its starting playback state. Cold launch identifies the intended player, while the measured Play path failed to start and verify audio. The trials did not independently establish the restored queue contents, qualify warm resume on a deliberately paused known item, or demonstrate My Wave from a known empty state. Keep the release gate open. No runtime implementation was added.

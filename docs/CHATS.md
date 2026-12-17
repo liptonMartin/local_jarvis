@@ -61,10 +61,10 @@ The current live checks are tracked under Chat G.
 ## Chat H
 
 
-**S11** The local feature checkout and research checkpoint are ready. Start with feasibility and obtain separate consent for sound.
+**S11** The closed-client gate did not pass. Determine whether the documented playback route can work with a known resumable item before revisiting cold My Wave.
 
 ```text
-Продолжи S11 в прикреплённом worktree codex/yandex-music по docs/CONTEXT.md и docs/MUSIC_RESEARCH.md. Проверь документированный адресный Play у Яндекс Музыки в Windows, включая запуск из закрытого состояния и «Мою волну», когда продолжать нечего. Перед звуком или микрофоном сообщи устройство, сценарий и длительность и дождись моего «да». Если подтвердится весь сценарий, реализуй отдельный локальный исполнитель для «включи музыку» и «запусти музыку». Если холодный запуск не подтверждается, оставь S11 открытым и принеси результат. Сохрани main для ежедневного запуска.
+Продолжи S11 в worktree codex/yandex-music по docs/CONTEXT.md и D123. Перед звуком согласуй динамики, сценарий и длительность. Проверь адресный Play на заведомо поставленном на паузу треке, затем штатно закрой и открой клиент и сравни состояние. Проверь «Мою волну» без очереди только через документированный интерфейс. Если весь сценарий не проходит, оставь S11 открытым. Сохрани main для ежедневного запуска.
 ```
 
 ## Chat I

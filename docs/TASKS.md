@@ -179,6 +179,9 @@ Chat H · accepted MVP, separate request
 
 **Research checkpoint · 2026-12-17.** D119–D121 capture the owner-confirmed scope and D122 records the proposed local process contract. The attached `codex/yandex-music` checkout starts from the `v0.2.0` tag. A read-only Windows PowerShell WinRT probe outside the sandbox found one available media session and no exact match to the single Yandex Music Start menu app ID. No launch, audio or inference took place. Next unchecked work is the documented player feasibility check with the actual paused client and cold launch. Continue Chat H with 6.2 Sol at Medium.
 
+
+**Cold-launch checkpoint · 2026-12-17.** D123 records two owner-consented cold trials. Windows opened the verified Yandex Music Shell entry and exposed a matching session. Trial one accepted Play at 3.384 s, but yielded no confirmed or audible playback. Trial two exposed Closed with Play disabled and never became eligible. The competing session retained its playback state in both. S11 remains open. No runtime changes. Next possible qualification is a deliberately paused item as a warm control and a normal close/reopen test with fresh consent. [Trial details](MUSIC_RESEARCH.md#cold-launch-trials--2026-12-17)
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8
