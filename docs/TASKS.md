@@ -173,7 +173,7 @@ Chat G · Codex, High effort if offered · S9
 Chat H · accepted MVP, separate request
 
 
-- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Validate a supported route for the Liked playlist and confirm audible Next. Confirm the addressable playback interfaces for production.
+- [ ] Finish Windows player qualification. Warm resume (D124) and audible cold My Wave on the installed build (D128) are verified. Audible addressed Next is verified (D131). Find and verify a supported route that starts the Liked playlist. Confirm the production interface for cold My Wave.
 - [ ] Wire the explicit local phrases for default playback, Liked playback and Next to the separate executor after qualification.
 - [ ] **Exit:** The default action keeps active playback, resumes a paused item in the open client, or starts My Wave on cold launch. Liked playback replaces the active selection. Next advances once in the intended client. Other players are unaffected. Report failures and leave the exit open if qualification is incomplete.
 
@@ -191,6 +191,8 @@ Chat H · accepted MVP, separate request
 **My Wave deep-link checkpoint · 2026-12-17.** D127 records a local archive check and one owner-consented `play-vibe` cold invocation. Windows PowerShell 5.1 exited 0 with Paused at 1.797 s, no observed Playing, zero target processes after normal close and one unchanged competing session. The owner heard silence within the approximately 4.4 s window. No Ynison request or runtime change. `git diff --check` passed. Next unchecked item is to qualify the installed player after obtaining better renderer or vendor evidence.
 
 **Cold My Wave and Next checkpoint · 2026-12-17.** D128–D130 record three consented Windows PowerShell 5.1 probes, all exit 0. The owner heard cold My Wave after Windows reported Playing at 7.873 s. The corrected Next probe returned true and showed a different Playing item after 455 ms. Audible transition was unobserved. The owner removed cold same-track resume from the gate and added the Liked playlist and Next. Next unchecked player work is the Liked playlist operation and audible Next verification. [Evidence](MUSIC_RESEARCH.md#cold-my-wave-updated-scope-and-addressed-next--2026-12-17)
+
+**Audible Next and Liked research checkpoint · 2026-12-17.** The owner heard one addressed Next, and Windows showed a different Playing item at 951 ms with the competing session state preserved. Read-only ASAR inspection distinguished playlist navigation from playback and found no addressed Liked playback route on the installed build. D131–D133 retain the production interface and Liked qualification gates. No executor changes. [Evidence](MUSIC_RESEARCH.md#audible-next-and-liked-playlist-interface-review--2026-12-17)
 
 ## S12 · Speech model qualification
 
