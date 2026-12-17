@@ -35,10 +35,32 @@ D124 verified warm resume. D129 sets the updated scope. D131 verifies audible ad
 
 ## Second release · local acknowledgements and music
 
-S11 provides the qualified Windows music executor (D150). The owner confirmed the interaction and host scope in D153. The exact greeting pool is under review in D154.
+S11 provides the qualified Windows music executor (D150). The owner confirmed the interaction and host scope in D153. The owner approved the greeting pool in D155.
 
 - Keep Vosk as the standard recognizer, GigaAM-v4 in the comparison path and Piper for speech output. Keep the current Windows laptop as the music target.
 - For isolated «Джарвис», play one locally prepared Piper reply from the owner-approved pool. Randomize the choice and avoid consecutive repeats. Measure name-end-to-audible onset against a 1 s target. For an attached question, preserve the continuation and use the existing dialogue path with one answer and zero greeting.
 - Route complete music commands locally after an attached wake or in the listening turn opened by an isolated wake. Recognize common aliases and polite variants. Quoted, negated, ambiguous and named-song requests must cause no playback action.
 - Keep active playback or resume a paused item for «включи музыку» and «включи песню». Start My Wave when no item can be resumed. Explicit My Wave, resume, Liked and Next select separate actions. Verify that explicit My Wave replaces a different active selection.
 - Start a local acknowledgement before dispatch and measure command-end-to-audible onset against a 1 s target. Verify the addressed playback separately and speak briefly if the result cannot be confirmed. Check the local routes with a fake provider before owner-consented audio verification. Keep remote transport deferred.
+
+### Approved wake replies
+
+1. «Опять работа?»
+2. «Да, босс»
+3. «Да, сэр»
+4. «Слушаю, босс»
+5. «Что нужно, босс?»
+6. «На связи, босс»
+7. «Слушаю, сэр»
+8. «Что на этот раз, сэр?»
+
+### Second-release acceptance
+
+| Scenario | Required evidence |
+| --- | --- |
+| Isolated wake | One approved Piper reply, zero ChatGPT requests, and a listening turn after the reply. Offline verify selection from all eight phrases and no adjacent repeat. In a consented live run measure the end of «Джарвис» to first audible output against the 1 s target. |
+| Attached question | Say «Джарвис, почему небо голубое?» continuously. Preserve the opening word of the question, make one dialogue request and play one answer without an isolated-wake reply. Verify routing offline before any authorized plan-only live request. |
+| Attached and follow-up music | Exercise «Джарвис, включи музыку» and «Джарвис» followed by «включи музыку» after the reply. Each complete command starts one local acknowledgement before one targeted dispatch, with zero provider requests. Verify aliases such as «включи песню» and «включи, пожалуйста, музыку». Measure command-end to first audible acknowledgement against the 1 s target. Measure confirmed playback separately. |
+| Playback behavior | On the same Windows laptop, verify generic keep, warm resume and cold My Wave. Verify explicit My Wave from another selection, explicit resume, Liked and Next. Confirm that a competing player keeps its state and that Next advances once. |
+| Failure and negative cases | Verify zero playback dispatch for quoted, negated, ambiguous and named-song inputs. When the intended player or playback cannot be confirmed, provide a brief local failure reply without retries that could apply the command twice. |
+| Voice behavior and delivery | Preserve Vosk default, the GigaAM comparison path, Piper, and existing voice tests. Verify offline first and obtain explicit consent before opening a microphone or playing audible sound. Report target misses and unverified cases before the release verdict. |

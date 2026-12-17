@@ -206,13 +206,17 @@ Chat H · accepted MVP, separate request
 
 **S11 exit · 2026-12-17.** D149–D150 replace the URI startup and close S11. One Realtek run through `execute_music` confirmed cold My Wave at 11.361 s, Liked at 8.197 s in the same PID and window with a changed item, and final Paused. `-Inspect` confirmed zero client processes and exact sessions before the run and one exact Paused session afterward. The Windows adapter fixture and the full 149-test offline suite passed. The next unchecked feature is S12, when requested. [Evidence](MUSIC_RESEARCH.md#closed-client-to-liked-executor-run--2026-12-17) · [Chat I](CHATS.md#chat-i)
 
-## Second-release design checkpoint · 2026-12-17
+## Second release · local voice replies and Yandex Music
+
+Chat H · Codex Harness · 6.2 Sol · Medium
 
 - [x] Confirm the host, voice behavior and music semantics with the owner (D153).
-- [ ] Confirm the final isolated-wake pool (D154). Continue Chat H on Codex Harness, 6.2 Sol at Medium.
-- [ ] After design confirmation, implement acknowledgement, intent routing and acceptance cases. Keep S11 executor evidence as the baseline.
+- [x] Confirm the eight isolated-wake replies with the owner (D155).
+- [ ] Implement local Piper replies and the follow-up listening turn. Verify isolated and continuous wake offline.
+- [ ] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify addressed results and negative cases.
+- [ ] **Exit:** Complete the [second-release acceptance cases](ROADMAP.md#second-release-acceptance) and record the measured latency and any open limitations.
 
-D150 is the recorded baseline at `5b1cd16`. The documentation checkpoint passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is the final pool. [Roadmap](ROADMAP.md#second-release--local-acknowledgements-and-music) · [Resume prompt](CHATS.md#chat-h--second-release-design)
+**Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)
 
 ## S12 · Speech model qualification
 

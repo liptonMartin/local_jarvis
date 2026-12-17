@@ -73,12 +73,12 @@ The current live checks are tracked under Chat G.
 ```
 
 
-### Chat H · second-release design
+### Chat H · second-release implementation
 
-Continue in the same chat on Codex Harness, 6.2 Sol at Medium, until the requirements are confirmed.
+Continue in the same chat on Codex Harness, 6.2 Sol at Medium. The design and reply pool are approved in D153 and D155.
 
 ```text
-Подтверждаю пул реплик для «Джарвис»: [выбранные фразы]. Заверши Grillme по второму релизу и обнови план и критерии приёмки по D153.
+Реализуй второй релиз в существующей рабочей копии codex/yandex-music по docs/CONTEXT.md и критериям в docs/ROADMAP.md. Начни с локальных реплик Piper и офлайн-проверок, затем подключи локальные команды к готовому исполнителю Яндекс Музыки. Сохрани «Джарвис», Vosk по умолчанию и сравнение с GigaAM. Согласуй устройство, фразы и длительность до любого теста с микрофоном или звуком.
 ```
 
 ## Chat I
