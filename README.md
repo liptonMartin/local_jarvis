@@ -176,6 +176,8 @@ $env:PYTHONPATH = 'src;.'
 
 ChatGPT voice checks require both `requirements-s0.txt` for OAuth and `requirements-s1.txt` for speech in the selected virtual environment. The latency tool checks the OAuth imports before opening either device. Use `--acceptance m2 --wait-for-start` for the single guarded M2 question, and say it after the tool prints `READY scenario=m2`.
 
+For the existing split Windows setup with S0 in `.venv` and S1 in `.venv-s1`, both on 64-bit CPython 3.13.3, set `$env:PYTHONPATH = 'src;.;.venv/Lib/site-packages'` before running the `.venv-s1` command. The full offline suite also runs with that setting.
+
 The gate starts the selected check on Enter. Typing `stop` at `WAIT` exits before an audio stream opens. For `--acceptance m5-escape --wait-for-start`, use the fake config in a focused interactive Windows terminal. After the long phrase becomes audible, press Escape while it is still playing. The acceptance result requires an audio-buffer stop and an Escape reset.
 
 For the local M4 or M5 voice checks, use `config.example.yaml` with `--acceptance m4`, `--acceptance m5-standalone` or `--acceptance m5-playback`. `--acceptance m5-escape` uses the same configuration and a real speaker in a focused Windows terminal with no microphone. Press Escape during the local story and check for `ESCAPE_PLAYBACK pass=1`.

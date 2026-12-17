@@ -154,6 +154,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Residual offline checkpoint · 2026-12-17.** **HOLD.** Closely preceding speech reproduced M2 wake loss without a capture gap. Weak M5 PCM produced substitutions even in ordinary active capture. M4 retained audio lost the first word after a delayed barge and a longer pre-roll did not reliably recover it. D110 keeps the speech policy; D111 adds ordered playback-stop checks and a complete M2 reply marker. From the project root with `PYTHONPATH=src;.`, `.venv-s1\Scripts\python.exe -X utf8 -m unittest discover -s tests -p 'test_[sv]*.py'` passed 117 tests, `-m compileall -q src tests tools` passed, and piping `stop` to the gated M4 command exited 0 after `WAIT` without opening a stream. Next unchecked work is the four consented live observations in S10.3. Continue here on 6.2 Sol at Medium. [Measurements](BENCHMARKS.md#residual-offline-diagnosis) · [Next prompt](CHATS.md#chat-g).
 
+**Full offline suite · 2026-12-17.** The plain S1 environment failed full discovery because PyJWT is installed in the separate S0 environment. With `PYTHONPATH=src;.;.venv/Lib/site-packages`, `.venv-s1\Scripts\python.exe -X utf8 -m unittest discover -s tests` passed all 138 tests. Explicit OAuth and speech imports passed with the same environment (D112). Live checks are still pending.
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request
