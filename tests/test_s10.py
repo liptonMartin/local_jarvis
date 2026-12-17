@@ -3,15 +3,17 @@ import struct
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from jarvis.audio import Frame, SPEECH_BLOCK, SPEECH_RATE
 from jarvis.audio import AudioUnavailable, resolve_wasapi_device
 from jarvis.config import load_config
+from jarvis.interfaces import ChatMessage
 from jarvis.metrics import TurnTiming
 from jarvis.output import LocalSpeechOutput, WasapiPlayer
 from jarvis.speech import Transcript, Wake, WakeDetector, Word
 from jarvis.voice import VoiceTurns
-from tools.latency_live import Telemetry
+from tools.latency_live import ExpectedProvider, Telemetry, ready_to_start
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = Word("джарвис", 150, 517)
@@ -47,6 +49,61 @@ class AcceptanceTelemetryTests(unittest.TestCase):
         ])
         self.assertEqual(telemetry.first_endpoint_after("BARGE_IN"), "question")
         self.assertIsNone(telemetry.first_endpoint_after("PLAYBACK_DRAIN"))
+
+    def test_stop_evidence_requires_an_undrained_audible_phrase(self):
+        for reason, order in (("escape", ("LATENCY", "PLAYBACK_STOP")),
+                              ("barge_in", ("PLAYBACK_STOP", "LATENCY"))):
+            events = {
+                "PLAYBACK_START": {"dac_monotonic": "2.0"},
+                "PLAYBACK_STOP": {"stop_monotonic": "3.0"},
+                "PLAYBACK_DRAIN": {},
+                "LATENCY": {"interrupted": True, "reason": reason},
+            }
+            for prefix, expected in ((("PLAYBACK_START",), True),
+                                     (("PLAYBACK_START", "PLAYBACK_DRAIN"), False),
+                                     ((), False)):
+                with self.subTest(reason=reason, prefix=prefix):
+                    telemetry = Telemetry()
+                    telemetry.items.extend((name, events[name]) for name in prefix + order)
+                    self.assertIs(telemetry.stopped_audible_phrase(reason=reason), expected)
+
+    def test_partial_playback_with_an_output_error_is_not_a_complete_reply(self):
+        telemetry = Telemetry()
+        telemetry.items.append(("LATENCY", {
+            "kind": "question", "interrupted": False, "first_audible_to_drain_ms": 20,
+        }))
+        self.assertTrue(telemetry.question_drained())
+        telemetry.items.append(("ERROR", {"code": "output"}))
+        self.assertFalse(telemetry.question_drained())
+
+    def test_start_gate_requires_enter(self):
+        with patch("builtins.print"), patch("builtins.input") as read:
+            read.return_value = "stop"
+            self.assertFalse(ready_to_start("m5-escape"))
+            read.side_effect = EOFError
+            self.assertFalse(ready_to_start("m2"))
+            read.side_effect = None
+            read.return_value = ""
+            self.assertTrue(ready_to_start("m5-escape"))
+
+
+class AcceptanceRequestTests(unittest.IsolatedAsyncioTestCase):
+    async def test_m2_forwards_only_the_first_exact_question(self):
+        calls = []
+
+        async def reply(messages, cancel):
+            calls.append(messages)
+            yield "Ответ."
+
+        guarded = ExpectedProvider(SimpleNamespace(stream=reply),
+                                   SimpleNamespace(armed=True), "m2")
+        exact = [ChatMessage("user", "Почему небо голубое?")]
+        other = [ChatMessage("user", "Небо голубое?")]
+        with patch("builtins.print"):
+            for messages, expected in ((other, []), (exact, ["Ответ."]), (exact, [])):
+                self.assertEqual([delta async for delta in guarded.stream(messages, None)],
+                                 expected)
+        self.assertEqual(calls, [exact])
 
 
 class AltDecoder:

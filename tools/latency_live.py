@@ -61,6 +61,32 @@ class Telemetry:
                          if name == "ENDPOINT"), None)
         return None
 
+    def stopped_audible_phrase(self, *, reason: str) -> bool:
+        """Require a stop inside an undrained phrase of the interrupted turn."""
+        dac_at = None
+        stopped = False
+        interrupted = False
+        for name, fields in self.items:
+            if name == "PLAYBACK_START":
+                dac_at = float(fields["dac_monotonic"])
+                stopped = interrupted = False
+            elif name == "PLAYBACK_DRAIN":
+                dac_at = None
+            elif name == "PLAYBACK_STOP" and dac_at is not None:
+                stopped = float(fields["stop_monotonic"]) > dac_at
+            elif name == "LATENCY" and fields.get("reason") == reason:
+                interrupted = fields["interrupted"]
+            if dac_at is not None and stopped and interrupted:
+                return True
+        return False
+
+    def question_drained(self) -> bool:
+        return not self.named("ERROR") and any(
+            event["kind"] == "question" and not event["interrupted"]
+            and "first_audible_to_drain_ms" in event
+            for event in self.named("LATENCY")
+        )
+
 
 class OneTurnSource:
     def __init__(self, source, telemetry: Telemetry, listen_seconds: float,
@@ -231,7 +257,7 @@ class StoryProvider:
             self.story_started = True
             if self.scenario == "m5-standalone":
                 yield STORY[0]
-            elif self.scenario == "m5-escape":
+            elif self.scenario in {"m5-escape", "m5-playback"}:
                 yield STORY[1]
             else:
                 yield " ".join(STORY)
@@ -302,14 +328,25 @@ async def run_escape_playback(sd, args, config, persona, telemetry, provider, sy
                                   name=args.output_name, prefer_builtin=True)
     output = LocalSpeechOutput(synthesizer, WasapiPlayer(sd, telemetry, device=device))
     print(f"Live: input=none output={sd.query_devices(device)['name']} provider=fake", flush=True)
+    if args.wait_for_start and not ready_to_start(args.acceptance):
+        await output.close()
+        await provider.close()
+        return 0
+    print("READY scenario=m5-escape", flush=True)
     source = EscapePlaybackSource(telemetry)
     await run_voice(source, output, provider, EscapePlaybackTurn(), config, persona, telemetry)
-    stopped = telemetry.named("PLAYBACK_START") and telemetry.named("PLAYBACK_STOP")
-    escaped = any(event.get("reason") == "escape" and event.get("interrupted")
-                  for event in telemetry.named("LATENCY"))
-    passed = bool(stopped and escaped)
+    escaped = any(event.get("reason") == "escape" for event in telemetry.named("IDLE"))
+    passed = escaped and telemetry.stopped_audible_phrase(reason="escape")
     print(f"ESCAPE_PLAYBACK pass={int(passed)}", flush=True)
     return int(not passed)
+
+
+def ready_to_start(scenario: str | None) -> bool:
+    print(f"WAIT scenario={scenario or 'latency'}", flush=True)
+    try:
+        return input().strip() == ""
+    except EOFError:
+        return False
 
 
 async def run_live(args) -> int:
@@ -385,17 +422,10 @@ async def run_live(args) -> int:
         synthesizer,
         WasapiPlayer(sd, telemetry, reference=reference, device=output_device),
     )
-    if args.wait_for_start:
-        print(f"WAIT scenario={args.acceptance or 'latency'}", flush=True)
-        try:
-            if input().strip().lower() == "stop":
-                await output.close()
-                await provider.close()
-                return 0
-        except EOFError:
-            await output.close()
-            await provider.close()
-            return 0
+    if args.wait_for_start and not ready_to_start(args.acceptance):
+        await output.close()
+        await provider.close()
+        return 0
     try:
         source.open()
     except Exception:
@@ -431,12 +461,15 @@ async def run_live(args) -> int:
         if args.acceptance == "m2":
             print(f"M2_INPUT pre_wake_above_floor_frames={wrapped.pre_wake_above_floor_frames} "
                   f"pre_wake_peak_rms={wrapped.pre_wake_peak_rms:.1f}", flush=True)
+            passed = (provider.sent == 1 and bool(telemetry.named("FIRST_DELTA"))
+                      and telemetry.question_drained()
+                      and [event["kind"] for event in telemetry.named("ENDPOINT")] == ["question"])
+            print(f"M2_REPLY pass={int(passed)}", flush=True)
         if args.acceptance == "m4":
-            drained = any(event.get("kind") == "question" and not event["interrupted"]
-                          and "first_audible_to_drain_ms" in event
-                          for event in telemetry.named("LATENCY"))
+            drained = telemetry.question_drained()
             passed = (provider.heard_context_matches and provider.follow_up_matches
-                      and 0 < provider.retained_phrases < len(STORY) and drained)
+                      and 0 < provider.retained_phrases < len(STORY) and drained
+                      and telemetry.stopped_audible_phrase(reason="barge_in"))
             print(f"M4_CONTINUATION pass={int(passed)} reply_drained={int(drained)}", flush=True)
         if args.acceptance in {"m5-standalone", "m5-playback"}:
             exit_seen = any(event.get("reason") == "voice_exit"
@@ -451,7 +484,7 @@ async def run_live(args) -> int:
                 expected_phase = greeting_drained and not barge_seen
             else:
                 phase_endpoint = telemetry.first_endpoint_after("BARGE_IN")
-                expected_phase = barge_seen
+                expected_phase = barge_seen and telemetry.stopped_audible_phrase(reason="barge_in")
             passed = exit_seen and expected_phase and phase_endpoint == "exit"
             print(f"M5_EXIT pass={int(passed)} phase_endpoint={phase_endpoint or 'none'} "
                   f"exit={int(exit_seen)} greeting_drained={int(greeting_drained)} "
@@ -474,7 +507,7 @@ def main() -> int:
     parser.add_argument("--acceptance", choices=("m1", "m2", "m2-exit", *sorted(REHEARSALS)),
                         help="Guard a fixed acceptance prompt and report phase evidence")
     parser.add_argument("--wait-for-start", action="store_true",
-                        help="Wait for Enter before opening the microphone")
+                        help="Wait for Enter before opening an audio stream")
     parser.add_argument("--config", type=Path, default=Path("config.example.yaml"))
     parser.add_argument("--confirm-plan-only", action="store_true",
                         help="Confirm that ChatGPT paid credits are disabled and the balance is zero")
