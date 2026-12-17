@@ -1,0 +1,315 @@
+import asyncio
+import struct
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from jarvis.audio import Frame, SPEECH_BLOCK, SPEECH_RATE
+from jarvis.audio import AudioUnavailable, resolve_wasapi_device
+from jarvis.config import load_config
+from jarvis.metrics import TurnTiming
+from jarvis.output import LocalSpeechOutput, WasapiPlayer
+from jarvis.speech import Transcript, Wake, WakeDetector, Word
+from jarvis.voice import VoiceTurns
+from tools.latency_live import Telemetry
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = Word("джарвис", 150, 517)
+
+
+def frames(blocks, *, start=0):
+    for index, sample in enumerate(blocks):
+        offset = start + index * SPEECH_BLOCK
+        yield Frame(offset, offset / SPEECH_RATE,
+                    struct.pack("<h", sample) * SPEECH_BLOCK)
+
+
+class Events:
+    def __init__(self):
+        self.items = []
+
+    def event(self, name, **fields):
+        self.items.append((name, fields))
+
+    def named(self, name):
+        return [fields for key, fields in self.items if key == name]
+
+
+class AcceptanceTelemetryTests(unittest.TestCase):
+    def test_later_voice_exit_does_not_qualify_the_barge_utterance(self):
+        telemetry = Telemetry()
+        telemetry.items.extend([
+            ("ENDPOINT", {"kind": "greeting"}),
+            ("BARGE_IN", {}),
+            ("ENDPOINT", {"kind": "question"}),
+            ("ENDPOINT", {"kind": "exit"}),
+            ("IDLE", {"reason": "voice_exit"}),
+        ])
+        self.assertEqual(telemetry.first_endpoint_after("BARGE_IN"), "question")
+        self.assertIsNone(telemetry.first_endpoint_after("PLAYBACK_DRAIN"))
+
+
+class AltDecoder:
+    def __init__(self):
+        self.frames = []
+
+    def feed(self, frame):
+        self.frames.append(frame)
+        if frame.end >= 2 * SPEECH_BLOCK:
+            return Transcript(
+                "тягость", (Word("тягость", 150, 517),), True,
+                (Transcript("джарвис", (NAME,), True),),
+            )
+        return Transcript()
+
+    def finish(self):
+        return Transcript()
+
+
+class FinishDecoder:
+    def __init__(self):
+        self.finishes = 0
+
+    def feed(self, frame):
+        return Transcript()
+
+    def finish(self):
+        self.finishes += 1
+        return Transcript("джарвис", (NAME,), True)
+
+
+class SilentDecoder:
+    def feed(self, frame):
+        return Transcript()
+
+    def finish(self):
+        return Transcript()
+
+
+class PrefixWakeDecoder:
+    def feed(self, frame):
+        return Transcript()
+
+    def finish(self):
+        return Transcript("джарвис", (NAME,), True)
+
+
+class PrefixFactory:
+    def __init__(self):
+        self.created = 0
+
+    def __call__(self, origin):
+        self.created += 1
+        return PrefixWakeDecoder() if self.created == 2 else SilentDecoder()
+
+
+class WakePolicyTests(unittest.TestCase):
+    def test_final_alternative_can_confirm_wake(self):
+        decoder = AltDecoder()
+        detector = WakeDetector(lambda _: decoder, "джарвис")
+        grants = [wake for frame in frames([1200, 1200])
+                  if (wake := detector.feed(frame))]
+        self.assertEqual(len(grants), 1)
+        self.assertTrue(grants[0].alternative)
+        self.assertEqual(grants[0].end, NAME.end)
+        self.assertEqual(grants[0].next_word, None)
+
+    def test_half_second_silence_finalizes_wake(self):
+        decoder = FinishDecoder()
+        detector = WakeDetector(lambda _: decoder, "джарвис")
+        grants = []
+        for frame in frames([1200, 1200] + [0] * 25):
+            wake = detector.feed(frame)
+            if wake is not None:
+                grants.append(wake)
+        self.assertEqual(len(grants), 1)
+        self.assertFalse(grants[0].alternative)
+        self.assertEqual(decoder.finishes, 1)
+
+    def test_wake_callback_runs_once_for_voice_turns(self):
+        config = load_config(ROOT / "config.example.yaml")
+        events = Events()
+        decoder = AltDecoder()
+        turns = VoiceTurns(lambda _: decoder, config, events,
+                           wake_decoder_factory=lambda _: decoder)
+        called = []
+        turns.on_wake = lambda: called.append(True)
+        for frame in frames([1200, 1200]):
+            turns.feed(frame)
+        self.assertEqual(called, [True])
+        self.assertEqual(events.named("WAKE")[0]["match"], "alternative")
+
+    def test_prefix_decoder_recovers_wake_after_long_context(self):
+        factory = PrefixFactory()
+        detector = WakeDetector(factory, "джарвис")
+        grants = []
+        for frame in frames([1200] * 60):
+            wake = detector.feed(frame)
+            if wake is not None:
+                grants.append(wake)
+                break
+        self.assertEqual(len(grants), 1)
+        self.assertTrue(grants[0].prefix)
+        self.assertFalse(grants[0].alternative)
+        self.assertEqual(factory.created, 2)
+
+
+class Driver:
+    class PortAudioError(Exception):
+        pass
+
+    class CallbackStop(Exception):
+        pass
+
+    def __init__(self):
+        self.opens = []
+
+    def query_hostapis(self):
+        return [{"name": "Windows WASAPI", "default_input_device": 0,
+                 "default_output_device": 1}]
+
+    def WasapiSettings(self, *, exclusive):
+        return exclusive
+
+    def RawOutputStream(self, **kwargs):
+        stream = Stream(self, **kwargs)
+        self.opens.append(stream)
+        return stream
+
+
+class Stream:
+    def __init__(self, driver, callback, finished_callback=None, **settings):
+        self.driver = driver
+        self.callback = callback
+        self.buffer = bytearray(8)
+        self.active = False
+        self.closed = False
+
+    def start(self):
+        self.active = True
+
+    def write_callback(self):
+        timing = SimpleNamespace(currentTime=4.0, inputBufferAdcTime=3.98,
+                                 outputBufferDacTime=4.02)
+        status = SimpleNamespace(input_overflow=False, output_underflow=False,
+                                 output_overflow=False)
+        try:
+            self.callback(self.buffer, 4, timing, status)
+        except self.driver.CallbackStop:
+            self.active = False
+
+    def abort(self):
+        self.active = False
+
+    def close(self):
+        self.closed = True
+        self.active = False
+
+
+class PrewarmTests(unittest.IsolatedAsyncioTestCase):
+    async def test_prepared_stream_is_reused_for_playback(self):
+        driver, events = Driver(), Events()
+        player = WasapiPlayer(driver, events)
+        player.prepare()
+        self.assertEqual(len(driver.opens), 1)
+        self.assertTrue(driver.opens[0].active)
+        self.assertEqual(len(events.named("PLAYBACK_PREWARM")), 1)
+        timeline = TurnTiming(kind="greeting")
+        play = asyncio.create_task(player.play(b"\x01\x01" * 4, timeline=timeline))
+        await asyncio.sleep(0)
+        self.assertEqual(len(driver.opens), 1)
+        driver.opens[0].write_callback()
+        await asyncio.sleep(0.02)
+        await play
+        self.assertEqual(len(driver.opens), 1)
+        self.assertTrue(driver.opens[0].closed)
+        self.assertEqual(len(events.named("PLAYBACK_START")), 1)
+        self.assertEqual(len(events.named("PLAYBACK_DRAIN")), 1)
+        self.assertIsNotNone(timeline.audible_start)
+        self.assertIsNotNone(timeline.first_drain)
+
+    async def test_unused_prepared_stream_closes_on_stop(self):
+        driver, events = Driver(), Events()
+        player = WasapiPlayer(driver, events)
+        player.prepare()
+        await player.stop()
+        self.assertTrue(driver.opens[0].closed)
+        self.assertEqual(events.named("PLAYBACK_START"), [])
+
+    async def test_local_output_prepares_before_play(self):
+        order = []
+
+        class Player:
+            supports_timing = True
+
+            def prepare(self):
+                order.append("prepare")
+
+            async def play(self, pcm, *, timeline=None):
+                order.append("play")
+                now = __import__("time").monotonic()
+                timeline.playback_submit = now
+                timeline.playback_callback = now
+                timeline.audible_start = now
+                timeline.device_latency = 0.0
+                timeline.first_drain = now
+                timeline.drain = now
+                return True
+
+            async def stop(self):
+                return None
+
+        synth = SimpleNamespace(render=lambda text: b"\0\0" * 160)
+        output = LocalSpeechOutput(synth, Player())
+        await output.prepare()
+        await output.speak("Фраза", timeline=TurnTiming(kind="greeting"))
+        self.assertEqual(order, ["prepare", "play"])
+        await output.close()
+
+
+class DeviceResolutionTests(unittest.TestCase):
+    class Driver:
+        def query_hostapis(self):
+            return [
+                {"name": "MME", "devices": [0], "default_input_device": 0,
+                 "default_output_device": -1},
+                {"name": "Windows WASAPI", "devices": [1, 2, 3],
+                 "default_input_device": 2, "default_output_device": 3},
+            ]
+
+        def query_devices(self):
+            return [
+                {"name": "Microphone (MME)", "hostapi": 0,
+                 "max_input_channels": 2, "max_output_channels": 0},
+                {"name": "Headphones (WH-CH520)", "hostapi": 1,
+                 "max_input_channels": 1, "max_output_channels": 2},
+                {"name": "Микрофон (Intel Smart Sound)", "hostapi": 1,
+                 "max_input_channels": 4, "max_output_channels": 0},
+                {"name": "Динамики (Realtek Audio)", "hostapi": 1,
+                 "max_input_channels": 0, "max_output_channels": 2},
+            ]
+
+    def test_builtin_selection_skips_headphones(self):
+        driver = self.Driver()
+        self.assertEqual(
+            resolve_wasapi_device(driver, "input", prefer_builtin=True), 2
+        )
+        self.assertEqual(
+            resolve_wasapi_device(driver, "output", prefer_builtin=True), 3
+        )
+
+    def test_name_and_default_selection(self):
+        driver = self.Driver()
+        self.assertEqual(
+            resolve_wasapi_device(driver, "input", name="intel"), 2
+        )
+        self.assertEqual(
+            resolve_wasapi_device(driver, "output", name="REALTEK"), 3
+        )
+        self.assertEqual(resolve_wasapi_device(driver, "input"), 2)
+        with self.assertRaises(AudioUnavailable):
+            resolve_wasapi_device(driver, "output", name="missing")
+
+
+if __name__ == "__main__":
+    unittest.main()
