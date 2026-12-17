@@ -24,11 +24,11 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 ## Next release
 
 
-1. Qualify the installed Yandex Music desktop client using documented addressable playback. Check paused, playing, closed and signed-out states and a competing media session. Verify both resumable cold state and the context with nothing to resume.
-2. If the qualification passes, send one typed music action from the explicit wake command phrases to a separate local executor. The executor owns the player and verifies playback. When the app is already playing, leave the playback alone. Speak on failure.
-3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. Leave the first release open if closed-app playback or My Wave cannot be started as required. UI Automation falls outside the approved playback path.
+1. Qualify the addressed Yandex Music operations for warm resume, cold My Wave, the Liked playlist and Next. Check paused, playing, closed and signed-out states and a competing media session.
+2. Send typed default playback, Liked playback and Next actions from complete wake command phrases to a separate local executor after qualification. The executor owns the player and verifies playback. Speak on failure.
+3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. UI Automation falls outside the approved playback path.
 4. Keep S12 speech qualification separate. Design remote action transport and optional Codex routing after local music works.
 
-The playback gate remains open after the documented-interface review (D125). Resume qualification when a documented Windows playback path covers both cold resume and My Wave.
+D124 verified warm resume. D128 verified audible cold My Wave on the installed build. D129 sets the updated scope. D130 records addressed Next reaching a different Playing item. The playback gate remains open pending production interface qualification, Liked playback and audible Next.
 
 [Requirements, sources and qualification plan](MUSIC_RESEARCH.md)

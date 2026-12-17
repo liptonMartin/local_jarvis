@@ -60,11 +60,12 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-**S11** Warm resume is verified. Further work needs a documented playback path that satisfies the cold-resume and My Wave requirements.
+**S11** Warm resume and cold My Wave on the installed build are verified. Continue with the Liked playlist and addressed Next.
 
 ```text
-Продолжи S11 в worktree codex/yandex-music по D127. В установленной сборке подтверждён обработчик play-vibe с seed user:onyourwave. Один холодный вызов показал Paused через 1,797 с и не дал звука за примерно 4,4 с. Проверь, можно ли отличить обработку ссылки от задержки запуска, или используй новые сведения Яндекса. Холодное возобновление того же трека остаётся обязательным. Согласуй новый тест звука заранее. Подключи исполнитель для двух фраз после выполнения обоих критериев. Сохрани main для ежедневного запуска.
+Продолжи S11 в worktree codex/yandex-music по D128–D130. «Включи музыку» продолжает паузу в открытом клиенте и запускает «Мою волну» из закрытого. «Включи избранное» запускает плейлист «Мне нравится» вместо текущей очереди. «Следующий» и «переключи» отправляют один адресный Next. Найди поддерживаемый запуск избранного и проверь переход Next на слух с новым согласием. Сохрани main для ежедневного запуска.
 ```
+
 
 ## Chat I
 
