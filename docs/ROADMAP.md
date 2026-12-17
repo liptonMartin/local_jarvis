@@ -23,9 +23,10 @@ The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–
 
 ## Next release
 
-1. Test the installed Yandex Music client in paused, playing, closed and signed-out states. Check whether Windows media sessions can reliably target it while a browser is playing. Prefer a supported application-specific control path. Record actual evidence before choosing.
-2. Add one narrow intent for “Джарвис, включи музыку” with explicit action and result types. Handle it locally if unambiguous. Never execute model-produced shell strings.
-3. Resume only the intended player. Do nothing if already playing. Verify playback state before announcing success. If the player cannot be identified or controlled, explain why. Avoid global play/pause that might affect another app.
-4. Check competing media sessions, repeated requests, missing application, network loss and accidental activations. Keep transcript privacy and existing voice tests intact.
-5. Future design topics include pause, volume, launch, tray, startup, permissions and optional memory. No scope expansion during MVP acceptance.
-6. Use the S10.3 speech comparison before choosing a replacement in S12. Agent or MCP routing in S13 waits for an accepted MVP and an owner request.
+
+1. Qualify the installed Yandex Music desktop client using documented addressable playback. Check paused, playing, closed and signed-out states and a competing media session. Verify both resumable cold state and the context with nothing to resume.
+2. If the qualification passes, send one typed music action from the explicit wake command phrases to a separate local executor. The executor owns the player and verifies playback. When the app is already playing, leave the playback alone. Speak on failure.
+3. Verify repeat handling, absent or ambiguous sessions, loss of streaming connectivity, and accidental or quoted commands. Leave the first release open if closed-app playback or My Wave cannot be started as required. UI Automation falls outside the approved playback path.
+4. Keep S12 speech qualification separate. Design remote action transport and optional Codex routing after local music works.
+
+[Requirements, sources and qualification plan](MUSIC_RESEARCH.md)

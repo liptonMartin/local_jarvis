@@ -60,10 +60,11 @@ The current live checks are tracked under Chat G.
 
 ## Chat H
 
-**S11** Start only after the owner requests the next release on top of an accepted MVP.
+
+**S11** The local feature checkout and research checkpoint are ready. Start with feasibility and obtain separate consent for sound.
 
 ```text
-Личный MVP v0.2.0 принят. Начинай S11 по docs/CONTEXT.md и docs/ROADMAP.md. Создай ветку codex/yandex-music на GitHub от стабильного main. Проверь адресное управление Яндекс Музыкой и реализуй «Джарвис, включи музыку». Проверь, что другие плееры продолжают работать как прежде. Перед звуком или микрофоном согласуй условия. После проверки подготовь PR в main.
+Продолжи S11 в прикреплённом worktree codex/yandex-music по docs/CONTEXT.md и docs/MUSIC_RESEARCH.md. Проверь документированный адресный Play у Яндекс Музыки в Windows, включая запуск из закрытого состояния и «Мою волну», когда продолжать нечего. Перед звуком или микрофоном сообщи устройство, сценарий и длительность и дождись моего «да». Если подтвердится весь сценарий, реализуй отдельный локальный исполнитель для «включи музыку» и «запусти музыку». Если холодный запуск не подтверждается, оставь S11 открытым и принеси результат. Сохрани main для ежедневного запуска.
 ```
 
 ## Chat I

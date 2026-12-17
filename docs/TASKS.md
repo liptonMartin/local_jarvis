@@ -172,8 +172,12 @@ Chat G · Codex, High effort if offered · S9
 
 Chat H · accepted MVP, separate request
 
-- [ ] Follow [the next release plan](ROADMAP.md#next-release). Verify player targeting before integrating the intent.
-- [ ] **Exit:** “Джарвис, включи музыку” starts or resumes the intended app once, leaves other players untouched and accurately reports failures.
+
+- [ ] Qualify the installed desktop client as described in [music research](MUSIC_RESEARCH.md). Test the documented playback interface for both an established session and cold launch.
+- [ ] Wire the two explicit local phrases to the separate action executor after the player path is qualified.
+- [ ] **Exit:** The intended Windows app starts or resumes once, including from closed state. My Wave plays when there is nothing to resume. Other players are unaffected. Report only failures and leave the exit open if the cold-start requirement is blocked.
+
+**Research checkpoint · 2026-12-17.** D119–D121 capture the owner-confirmed scope and D122 records the proposed local process contract. The attached `codex/yandex-music` checkout starts from the `v0.2.0` tag. A read-only Windows PowerShell WinRT probe outside the sandbox found one available media session and no exact match to the single Yandex Music Start menu app ID. No launch, audio or inference took place. Next unchecked work is the documented player feasibility check with the actual paused client and cold launch. Continue Chat H with 6.2 Sol at Medium.
 
 ## S12 · Speech model qualification
 
