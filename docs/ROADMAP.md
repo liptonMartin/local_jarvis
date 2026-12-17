@@ -4,7 +4,7 @@ See [TASKS](TASKS.md) for work and [CHATS](CHATS.md) for the owner's next prompt
 
 | Chat | Stage | Dependency | Result the owner can verify |
 | --- | --- | --- | --- |
-| A | S0 | historical | ChatGPT plan probe, unused; code kept for reference (D46) |
+| A | S0 | existing grant | Jarvis OAuth foundation, reused by the approved ChatGPT plan path (D87) |
 | B | S1 | Independent of S0 | Measured local voice stack and memory baseline |
 | C | S2 | S1 findings, S0 interface or fake | Reproducible terminal startup and offline tests |
 | D | S3–S5 | S2 | Detect the wake, speak a test phrase and capture a question locally |
@@ -16,6 +16,10 @@ See [TASKS](TASKS.md) for work and [CHATS](CHATS.md) for the owner's next prompt
 | J | S13 | Accepted MVP, S11 and owner request | One verified local action through an agent or MCP route |
 
 S0 supplies the existing OAuth grant. The active provider gate is ChatGPT plan usage without paid credits. The fake provider allows offline work. A fake dialogue cannot certify the MVP.
+
+## Proposed release workflow
+
+Keep the accepted personal-use build on `main` and mark its exact commit with a version tag. Use a `codex/` feature branch for each change and review it through a PR targeting `main`. Verify the release checklist and offline suite before merging. Use owner-consented laptop tests for changes that affect microphone, playback or player control. See [acceptance status and measurements](ACCEPTANCE.md).
 
 ## Next release
 

@@ -162,6 +162,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Cued live checkpoint · 2026-12-17.** M4 passed with a 331.1 ms stop, one exact heard phrase in history and an owner-confirmed shorter reply at two metres with moderate music. The shortening request matched after loss of «Стоп». M5 stopped in 502.2 ms, but the first endpoint after the owner's voice command was a question and there was no voice exit. Verified ordered cue, interruption, endpoint, drain and shutdown evidence in the local logs. Both windows used local fixtures. **HOLD**, S3 and S10.3 open. Next unchecked work is offline diagnosis of the M5 exit classification, followed by a local retest only with fresh consent. [Live evidence](BENCHMARKS.md#cued-m4-and-m5-windows--2026-12-17).
 
+**Release readiness review · 2026-12-17.** At `927a62a`, 139 tests passed from `.venv-s1` with `PYTHONPATH=src;.;.venv/Lib/site-packages`. `compileall -q src tests tools jarvis_plan` and `pip check` passed. The local `main` was ten commits ahead of its cached `origin/main` reference, with no version tag. Published the measurement breakdown and proposed release-branch process in the project docs. The owner decision on the M5/S3 residuals is pending. **HOLD.** Continue here on 6.2 Sol at Medium.
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request
@@ -180,5 +182,5 @@ Chat I · initial offline comparison in S10.3 · M1, M2, M8
 
 Chat J · accepted MVP and S11 · M4, M7
 
-- [ ] Keep quick replies on the direct DeepSeek API. Route local actions, for example music, through a bounded agent call such as `opencode run` or an MCP bridge. Keep tools out of the plain quick-reply request; never execute model-produced shell strings.
+- [ ] Keep quick replies on the approved direct ChatGPT plan route (D87). Route local actions, for example music, through a bounded agent call or an MCP bridge. Keep tools out of the plain quick-reply request; never execute model-produced shell strings.
 - [ ] **Exit:** One verified local action through the routed path, with failure handling, timeout and cancellation; plain quick replies receive no tool access.

@@ -7,6 +7,7 @@
 - **Cue ready (D114).** The local harness prints the command at the target playback start. In-memory Piper render measured 9.85 s for the target phrase, in one buffer. The full offline suite passed 139 tests, and `compileall -q tools/latency_live.py tests/test_s10.py` passed.
 - **Verified.** All four sanitized logs passed request-count, drain, stop/reset and shutdown checks. In the split environment, `.venv-s1\Scripts\python.exe -X utf8 -m unittest discover -s tests` passed all 138 offline tests with `PYTHONPATH=src;.;.venv/Lib/site-packages`. `compileall -q src tests tools` passed. [Offline diagnosis](BENCHMARKS.md#residual-offline-diagnosis).
 - **Constraints.** Keep «Джарвис», production Vosk, both comparison arms and D95. The exact M1 greeting onset was 3741.8 ms, above target. The current follow-up uses local fixtures. Wait for explicit owner consent before opening audio and keep S11 closed.
+- **Release review (D116, proposed).** Baseline `927a62a` passed all 139 offline tests, `compileall -q src tests tools jarvis_plan` and `pip check`. The local `main` was ten commits ahead of its cached remote-tracking ref. The owner wants a stable `main` and feature-branch PRs. Acceptance with the two known M5/S3 limitations requires an explicit decision. [Usage and latency](ACCEPTANCE.md#daily-use-latency-snapshot) · [Release workflow](ROADMAP.md#proposed-release-workflow)
 
 **Next.** Continue here on 6.2 Sol at Medium effort. Diagnose the remaining M5 classification offline before obtaining consent for any local retest. [Chat G prompt](CHATS.md#chat-g).
 

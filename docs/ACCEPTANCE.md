@@ -111,6 +111,10 @@ The D110 offline probes reproduced wake loss with preceding speech, low-signal c
 | Idle CPU ≤ 3% | 0.314% over 60 warm seconds normalized across the logical CPUs, with Intel input open (D99). | **Met in the measured live run.** |
 | Additional spend only through the included ChatGPT plan | Jarvis OAuth, owner confirmed paid credits disabled or unavailable and balance zero. Earlier M1 and M2 observations recorded 93 and 189 plan tokens. The completed M2 replay used one request with 142 reported plan tokens. | **Met by the observed plan-only flow.** |
 
+### Daily-use latency snapshot
+
+This is one completed standard-path M2 turn on the owner's laptop, with the Intel microphone, Realtek speakers and the approved ChatGPT plan model. The decoder normally finalizes after about 950 ms below its activity threshold. The live log does not include a separate end-of-speech timestamp. From finalization to first audible speech was 4.51 s, including 3.82 s from request start to the first text delta. Estimated time from the end of speech to the start of the answer was about 5.5 s. The answer played for 15.37 s from first onset to final drain, including gaps between phrases. One request reported 76 input and 66 output tokens. The local log does not expose the remaining subscription allowance. [Measured turn](BENCHMARKS.md#four-consented-windows--2026-12-17)
+
 ## Historical DeepSeek setup, privacy, restart and troubleshooting
 
 Use the [current ChatGPT setup](../README.md#run-chatgpt-through-the-subscription-on-windows) for live requests. The historical DeepSeek account and spend notes below describe the earlier acceptance runs.

@@ -67,6 +67,12 @@ python -m venv .venv
 
 In [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage), verify paid credits are disabled or unavailable and the balance is zero. The launch flag confirms that check. If the included allowance is exhausted, Jarvis reports the limit without retrying or switching providers.
 
+For the verified split setup, use both local dependency sets in the launch command's environment:
+
+```powershell
+$env:PYTHONPATH = 'src;.;.venv/Lib/site-packages'
+```
+
 ```powershell
 .\.venv-s1\Scripts\python.exe -X utf8 -m jarvis.cli --config config.chatgpt.example.yaml --confirm-plan-only
 ```
