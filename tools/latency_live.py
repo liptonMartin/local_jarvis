@@ -35,21 +35,34 @@ PRINTED = {
 }
 STORY = (
     "На крыльце стоял синий зонт.",
-    "В дальнем окне медленно качался красный фонарь, освещая весь пустой двор.",
+    "В дальнем окне медленно качался красный фонарь, освещая пустой двор, мокрую "
+    "дорожку вдоль кирпичной стены и старую скамейку под раскидистым клёном у ворот.",
     "В конверте лежало письмо, которое никто не решался открыть до утра.",
 )
+ESCAPE_PHRASE = "В дальнем окне медленно качался красный фонарь, освещая весь пустой двор."
 REHEARSALS = {"m4", "m5-standalone", "m5-playback", "m5-escape"}
+COMMAND_CUES = {
+    "m4": (1, "Стоп, давай короче"),
+    "m5-playback": (0, "Джарвис, отбой"),
+}
 
 
 class Telemetry:
-    def __init__(self):
+    def __init__(self, scenario: str | None = None):
         self.items: list[tuple[str, dict]] = []
+        self.command_cue = COMMAND_CUES.get(scenario)
 
     def event(self, name: str, **fields: object) -> None:
         self.items.append((name, fields))
         if name in PRINTED:
             details = " ".join(f"{key}={value}" for key, value in fields.items())
             print(f"[{name}]" + (f" {details}" if details else ""), flush=True)
+        if name == "PLAYBACK_START" and self.command_cue is not None:
+            prior_drains, command = self.command_cue
+            if len(self.named("PLAYBACK_DRAIN")) == prior_drains:
+                self.items.append(("SPEAK_CUE", {"dac_monotonic": fields["dac_monotonic"]}))
+                print(f"\n>>> ГОВОРИТЕ СЕЙЧАС   «{command}» <<<\n", flush=True)
+                self.command_cue = None
 
     def named(self, name: str) -> list[dict]:
         return [fields for key, fields in self.items if key == name]
@@ -257,7 +270,9 @@ class StoryProvider:
             self.story_started = True
             if self.scenario == "m5-standalone":
                 yield STORY[0]
-            elif self.scenario in {"m5-escape", "m5-playback"}:
+            elif self.scenario == "m5-escape":
+                yield ESCAPE_PHRASE
+            elif self.scenario == "m5-playback":
                 yield STORY[1]
             else:
                 yield " ".join(STORY)
@@ -355,7 +370,7 @@ async def run_live(args) -> int:
         return 2
     import sounddevice as sd
 
-    telemetry = Telemetry()
+    telemetry = Telemetry(args.acceptance)
     try:
         config = load_config(args.config)
         persona_path = args.config.parent / config.persona_file

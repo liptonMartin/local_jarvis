@@ -38,6 +38,25 @@ class Events:
 
 
 class AcceptanceTelemetryTests(unittest.TestCase):
+    def test_spoken_command_cues_follow_the_target_playback_start_once(self):
+        for scenario, expected_start, command in (
+            ("m4", "2.0", "Стоп, давай короче"),
+            ("m5-playback", "1.0", "Джарвис, отбой"),
+            ("m5-escape", None, None),
+        ):
+            with self.subTest(scenario=scenario), patch("builtins.print") as show:
+                telemetry = Telemetry(scenario)
+                telemetry.event("PLAYBACK_START", dac_monotonic="1.0")
+                telemetry.event("PLAYBACK_DRAIN")
+                telemetry.event("PLAYBACK_START", dac_monotonic="2.0")
+                telemetry.event("PLAYBACK_START", dac_monotonic="3.0")
+                self.assertEqual(telemetry.named("SPEAK_CUE"),
+                                 [{"dac_monotonic": expected_start}] if command else [])
+                cues = [args[0] for args, _ in show.call_args_list if "ГОВОРИТЕ" in args[0]]
+                self.assertEqual(len(cues), int(command is not None))
+                if command:
+                    self.assertIn(command, cues[0])
+
     def test_later_voice_exit_does_not_qualify_the_barge_utterance(self):
         telemetry = Telemetry()
         telemetry.items.extend([

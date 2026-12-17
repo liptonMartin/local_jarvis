@@ -182,6 +182,8 @@ The gate starts the selected check on Enter. Typing `stop` at `WAIT` exits befor
 
 For the local M4 or M5 voice checks, use `config.example.yaml` with `--acceptance m4`, `--acceptance m5-standalone` or `--acceptance m5-playback`. `--acceptance m5-escape` uses the same configuration and a real speaker in a focused Windows terminal with no microphone. Press Escape during the local story and check for `ESCAPE_PLAYBACK pass=1`.
 
+In M4 and M5 playback, say «Джарвис» after `READY`, then say the displayed command at `ГОВОРИТЕ СЕЙЧАС`. The cue appears as the long phrase starting «В дальнем окне» begins. Use the two-metre music condition for M4 and turn the music off for M5.
+
 The S10.3 live M1 sample on the built-in Intel microphone and Realtek speakers measured **1974.8 ms** name-end-to-audible (S9 baseline 2561.1 ms); the owner's stopwatch was about 3 s. Output prewarm later measured 1.6–13.5 ms remaining stream setup, so the one-second target remains missed. The owner accepts 2–3 s during the MVP.
 
 `tools/wake_trial.py --live` is the mic-only sanitized wake-recall check. It prints fixed prompts, waits for Enter before each phrase, reports only flags, wake counts, input gaps and timing, and writes the same sanitized report to ignored `.jarvis-local/tmp/wake_trial_report.txt`; no audio is saved and no network or speaker is opened. Give `--trials` a comma-separated list of `isolated`, `continuous`, `negative`, `negative_service`, `negative_quoted`, `negative_name`; without an index it prefers the built-in Intel microphone:

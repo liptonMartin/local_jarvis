@@ -158,6 +158,8 @@ Chat G · Codex, High effort if offered · S9
 
 **Four-window live checkpoint · 2026-12-17.** M2 passed with one exact question, three drained phrases, 142 reported plan tokens and owner-confirmed full playback with no greeting. M5 Escape passed, with an undrained buffer stop and owner-confirmed audible interruption. The owner was about two metres away with music for M4, but missed the speaking cue in that trial and in M5 voice. Both remain open. Verified the four sanitized logs for counts, drains, stop/reset order and shutdown. **HOLD.** Next unchecked work is two local voice-overlap checks with a clearer cue after fresh audio consent (D113). Continue here on 6.2 Sol at Medium. [Live evidence](BENCHMARKS.md#four-consented-windows--2026-12-17) · [Next prompt](CHATS.md#chat-g).
 
+**Speaking-cue checkpoint · 2026-12-17.** D114 adds a one-shot start cue for the target phrase, whose offline Piper buffer measured 9.85 s. From `.venv-s1` with `PYTHONPATH=src;.;.venv/Lib/site-packages`, `-m unittest discover -s tests` passed 139 tests and `compileall -q tools/latency_live.py tests/test_s10.py` passed. Live M4 and M5 voice results remain pending. Continue here on 6.2 Sol at Medium.
+
 ## S11 · Yandex Music after MVP
 
 Chat H · accepted MVP, separate request
