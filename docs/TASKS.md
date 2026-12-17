@@ -188,6 +188,8 @@ Chat H · accepted MVP, separate request
 
 **Windows documentation follow-up · 2026-12-17.** D126 records the read-only file version check (`5.132.0.r22696840`, exit 0) and the current desktop guidance review. No new documented route for the two required scenarios was found. No live tests or runtime changes. `git diff --check` passed. The next unchecked item is to qualify both operations when vendor documentation is available. [Evidence](MUSIC_RESEARCH.md#follow-up-on-current-windows-documentation--2026-12-17)
 
+**My Wave deep-link checkpoint · 2026-12-17.** D127 records a local archive check and one owner-consented `play-vibe` cold invocation. Windows PowerShell 5.1 exited 0 with Paused at 1.797 s, no observed Playing, zero target processes after normal close and one unchanged competing session. The owner heard silence within the approximately 4.4 s window. No Ynison request or runtime change. `git diff --check` passed. Next unchecked item is to qualify the installed player after obtaining better renderer or vendor evidence.
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8
