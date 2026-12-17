@@ -1,0 +1,13 @@
+{
+  "provider": "chatgpt",
+  "chatgpt": {"model": "gpt-6-luna"},
+  "speech": {
+    "language": "ru",
+    "wake_word": "Джарвис",
+    "recognizer": "vosk",
+    "voice": "ru_RU-denis-medium",
+    "continuation_gap_ms": 350
+  },
+  "conversation": {"idle_seconds": 20, "persona_file": "persona.ru.txt", "debug_transcripts": false},
+  "terminal": {"show_dialogue": true}
+}

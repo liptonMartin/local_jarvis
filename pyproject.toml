@@ -1,0 +1,9 @@
+[project]
+name = "local-jarvis"
+version = "0.2.0"
+description = "Offline-first terminal voice assistant for Russian"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+jarvis = "jarvis.cli:main"
