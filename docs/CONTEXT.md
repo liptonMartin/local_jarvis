@@ -1,11 +1,11 @@
 # Current handoff · 2026-12-18
 
-**Active checkout.** Existing codex/yandex-music worktree. D187 confirms ordinary pause, warm attached default and Next. The release exit remains open.
+**Verdict.** D190 accepted the second candidate for personal use with exceptions in the existing codex/yandex-music worktree. The technical exit remains unchecked.
 
-**D188–D189.** The 30 s budget passed 11 executor and 19 voice tests offline. In the owner-run 13:36 log, standard-user startup exited at 968 ms with 0x80000003. Default returned unconfirmed at 3403.7 ms. Isolated wake produced a local greeting at 369.5 ms. The attached question and Liked were not exercised in this session.
+**Evidence.** In the elevated 13:39 session, cold Play reached the 30 s confirmation timeout, then Default confirmed in 5.362 s. The owner heard Liked despite its unconfirmed result. Both exact attached questions reached the provider and returned offline. Another provider turn produced audio. D188 passed 11 executor and 19 voice tests offline. The D190 documentation checkpoint passed git diff --check.
 
-**Next.** Stay in Chat H, Codex Harness 6.2 Sol at Low if available. Use owner-started elevated PowerShell for the next logged trial of cold playback, Liked and the exact attached question. Standard-user startup, pause isolation and cross-queue Wave remain open. [Acceptance](ROADMAP.md#second-release-acceptance)
+**Next.** Start the next release when requested in a fresh Codex Harness chat, 6.2 Sol at Medium if available. Diagnose cold and Liked confirmation first. Retain standard-user startup, exact attached answer, competing-player pause isolation and cross-queue Wave as open follow-ups.
 
 ```text
-Продолжи приёмку с D189 в существующем worktree codex/yandex-music. Сверь мой новый -SessionLog из PowerShell от администратора с отчётом по холодному старту, «Избранному» и вопросу «Джарвис, почему небо голубое?». Обнови критерии и сделай локальный коммит.
+Начни следующий релиз Local Jarvis с D190 в существующем worktree codex/yandex-music. Прочитай docs/CONTEXT.md и docs/ROADMAP.md. Сначала офлайн разбери подтверждение холодного запуска и «Избранного» по сеансу 13:39, затем предложи минимальную проверяемую правку.
 ```

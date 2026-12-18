@@ -74,3 +74,5 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 D188 raises the Default, Wave and Liked request budget to 30 s. Cold startup and Liked require an owner-run confirmation with the new budget.
 
 - D189 reproduced a standard-user client exit before Play. Elevated PowerShell is a temporary owner-run acceptance workaround. Standard-user cold startup still fails.
+
+**D190 verdict.** Accepted for personal use with exceptions. Retain the acceptance matrix and its open cases. See D190 for the final session evidence.

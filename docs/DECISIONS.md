@@ -466,3 +466,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D189 | Accepted | Record a failed standard-user cold launch. Use owner-started elevated PowerShell for the next acceptance run as a temporary workaround. | The 13:36 console log shows that the process started and exited at 968 ms with 0x80000003, leaving no target process, window or media session. Default returned unconfirmed at 3403.7 ms. D188 addresses a later confirmation timeout. D186 and D187 reached Play in elevated runs. Standard-user startup remains open and the release exit stays unchecked. |
+
+### 2026-12-18 · Second personal release verdict
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D190 | Accepted with exceptions | Accept the second candidate for personal use in the existing worktree per the owner report. Defer the remaining issues to the next release. | The elevated 13:39 session reached cold Play with UI ready after 4.184 s, but confirmation timed out at 30.020 s. A subsequent Default confirmed in 5.362 s. The owner heard Liked playback despite an unconfirmed result at 7.202 s. Both attached sky questions retained the opening word and reached the provider, then returned offline. A separate provider turn produced audible output. The cause of the offline errors is unverified. Standard-user cold exit, cold and Liked confirmation, attached answer playback, competing-player pause isolation and cross-queue Wave remain follow-ups. Technical acceptance stays unchecked. |

@@ -295,3 +295,5 @@ Chat J · accepted MVP and S11 · M4, M7
 - [ ] **Exit:** One verified local action through the routed path, with failure handling, timeout and cancellation; plain quick replies receive no tool access.
 
 **D188 checkpoint.** The targeted music executor and voice suites passed offline. Next, run the logged standard-user cold start, Liked and exact attached question. Observe pause isolation only with a competing player prepared. Keep the release exit and cross-queue Wave open.
+
+**D190 release checkpoint.** The owner accepted the second release for personal use with open issues. Reviewed the elevated 13:39 session. Track D190 follow-ups in the next release and leave the technical exit unchecked.
