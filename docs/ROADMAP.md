@@ -19,7 +19,7 @@ S0 supplies the existing OAuth grant. The active provider gate is ChatGPT plan u
 
 ## Release workflow
 
-The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–D117). Use a `codex/` feature branch for each change and review it through a PR targeting `main`. Verify the release checklist and offline suite before merging. Use owner-consented laptop tests for changes that affect microphone, playback or player control. See [acceptance status and measurements](ACCEPTANCE.md).
+The personal-use release `v0.2.0` is the initial stable `main` baseline (D116–D117). Use a `codex/` feature branch for each change and review it through a PR targeting `main`. Codex runs offline checks independently. Use a focused smoke check and targeted regression tests for changed behavior and the main release scenarios. Run broader checks when the change spans shared components, a concrete risk warrants them or an applicable exit criterion requires them. Reuse verified evidence for unchanged behavior. Keep pending live criteria open until owner evidence arrives. The owner runs the required laptop checks with a local session log (D164). See [acceptance status and measurements](ACCEPTANCE.md).
 
 ## Next release
 
@@ -63,7 +63,7 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 | Attached and follow-up music | Exercise «Джарвис, включи музыку» and «Джарвис» followed by «включи музыку» after the reply. Each complete command starts one local acknowledgement before one targeted dispatch, with zero provider requests. Verify aliases such as «включи песню» and «включи, пожалуйста, музыку». Measure command-end to first audible acknowledgement against the 1 s target. Measure confirmed playback separately. |
 | Playback behavior | On the same Windows laptop, verify generic keep, warm resume and cold My Wave. Verify explicit My Wave from another selection, explicit resume, Liked and Next. Confirm that a competing player keeps its state and that Next advances once. |
 | Failure and negative cases | Verify zero playback dispatch for quoted, negated, ambiguous and named-song inputs. When the intended player or playback cannot be confirmed, provide a brief local failure reply without retries that could apply the command twice. |
-| Voice behavior and delivery | Preserve Vosk default, the GigaAM comparison path, Piper, and existing voice tests. Verify offline first and obtain explicit consent before opening a microphone or playing audible sound. Report target misses and unverified cases before the release verdict. |
+| Voice behavior and delivery | Preserve Vosk default, the GigaAM comparison path, Piper, and existing voice tests. Verify offline first and hand live checks to the owner under D164. Any Codex-initiated device use requires D45 consent. Report target misses and unverified cases before the release verdict. |
 
 ### Second-release candidate limitations
 

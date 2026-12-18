@@ -1,22 +1,16 @@
 # Codex chat guide
 
-Use the same project folder for every chat. The Russian text below is for the owner to paste. The stage checklist supplies the details. Codex owns architecture, all implementation and verification. Only the owner can grant personal consent, sign in, enter an API key or judge how a voice sounds to them.
+Use the project checkout named in the current handoff. Russian prompts are ready for the owner to paste.
 
-**Sound-test rule (D45).** Before any test that opens the microphone or renders audible sound, the agent announces the device, phrases and duration and waits for an explicit yes. Offline in-memory tests need no warning.
+**Live and offline checks (D164).** The owner runs all live tests, including real provider calls, voice with a real microphone or speakers, and player playback or control. Codex prepares the exact command, setup, phrases, expected behavior and approximate duration. Use the normal launcher with `-SessionLog` when available. The owner reports what happened in voice chat or text. Codex reads the relevant local session log, checks it against the report, investigates failures offline and records the evidence. For any Codex-initiated microphone or audible sound, announce device, phrases and duration and wait for an explicit yes (D45).
+
+Codex runs offline checks independently. Use a focused smoke check and targeted regression tests for changed behavior and the main release scenarios. Run broader checks when the change spans shared components, a concrete risk warrants them or an applicable exit criterion requires them. Reuse verified evidence for unchanged behavior. Keep pending live criteria open until owner evidence arrives.
 
 ## Codex model and context policy
 
-Codex Harness offers 6.2 Sol and 6.3 Astra, with Low, Medium, High and higher effort settings. The owner's default is **6.2 Sol · Medium**.
+Use the lightest available Codex model and lowest effort that can reliably do the work. Use 6.2 Sol at Low for routine work when available and Medium for integration that needs it. Delegate small, independent tasks to cheaper Low-effort subagents only when doing so saves time or context. Give each just the relevant inputs and verify its result in the main session. Escalate model or effort for a specific blocker.
 
-| Task | Model | Effort when offered |
-| --- | --- | --- |
-| Main session and integration | 6.2 Sol | Medium |
-| Independent, bounded subagent work | 6.2 Sol or a lighter available option | Low |
-| Debugging with a specific unresolved blocker | 6.2 Sol or 6.3 Astra | High or above as needed |
-
-Delegate independent work with focused inputs. The main session verifies results and makes a local commit after each coherent step so its development history is visible. Publishing requires an explicit request.
-
-Use this Codex chat to resume S10.3. Open a fresh chat at a natural block boundary or when context becomes difficult to use, with the current handoff and prompt. Avoid repeating verified live calls when fixtures cover the same behavior. A new chat does not reset usage limits.
+Read only the current handoff and relevant criteria. Keep related debugging in the current chat and open a new chat at a block boundary. Commit each verified step locally. Publishing requires an explicit request.
 
 Jarvis uses its own official ChatGPT OAuth grant and the owner's included plan allowance (D87). Never reuse development-client credentials or paste a token into chat, documentation or fixtures.
 
@@ -45,7 +39,7 @@ Jarvis uses its own official ChatGPT OAuth grant and the owner's included plan a
 **S8 · completed.** S8 exit passed on 2026-12-15 with built-in Realtek speakers and the Intel mic array after owner consent (D64–D72). Recorded results and limitations: zero speaker-only echo triggers at 30/60/100% speaker volume; human overlap interruption at 60/100%; onset-to-playback-stop 250.9/267.4 ms; integrated M4 interrupted a story after two heard phrases and handled «мне нужно короче». Open limits: S3 wake recall (0/5 in one retry), live heard-context follow-up was misrecognized, a later barge produced EMPTY_UTTERANCE/reset, and moderate noise is not yet live-qualified. S9 has also passed. The temporary volume/diagnostic scripts are under ignored `.jarvis-local/tmp/`.
 
 ```text
-По AGENTS.md и docs/CONTEXT.md выполни S8. Добейся перебивания голосом на встроенных динамиках без реакции Джарвиса на себя. Проверь отмену запоздалых ответов и контекст услышанной части. Измерь результат. Перед любым тестом с микрофоном или воспроизведением звука предупреди меня о устройствах, фразах и длительности и дождись явного согласия. Запиши решения и дай модель и промпт для продолжения.
+По AGENTS.md и docs/CONTEXT.md выполни S8. Добейся перебивания голосом на встроенных динамиках без реакции Джарвиса на себя. Проверь отмену запоздалых ответов и контекст услышанной части. Измерь результат. Подготовь живую проверку по D164, я запущу её сам. Запиши решения и дай модель и промпт для продолжения.
 ```
 
 The current live checks are tracked under Chat G.
@@ -55,7 +49,7 @@ The current live checks are tracked under Chat G.
 **S9–S10 · personal-use release accepted.** S10.3 still has engineering follow-ups. Continue on 6.2 Sol at Medium effort if working on those checks. The [handoff](CONTEXT.md) and [acceptance record](ACCEPTANCE.md) preserve the known exceptions.
 
 ```text
-Продолжи S10.3 по docs/CONTEXT.md и docs/ACCEPTANCE.md с D115. M4, M2 и Escape подтверждены. Офлайн разбери, почему после остановки звука по «Джарвис, отбой» M5 получила вопрос вместо выхода. Проверь точный выход и контрольные цитаты. Согласуй звук и микрофон перед следующим локальным окном. Сохрани «Джарвис», обе ветки сравнения и D95.
+Продолжи S10.3 по docs/CONTEXT.md и docs/ACCEPTANCE.md с D115. M4, M2 и Escape подтверждены. Офлайн разбери, почему после остановки звука по «Джарвис, отбой» M5 получила вопрос вместо выхода. Проверь точный выход и контрольные цитаты. Подготовь для меня живую проверку по D164. Сохрани «Джарвис», обе ветки сравнения и D95.
 ```
 
 ## Chat H
@@ -81,12 +75,12 @@ Continue in the same chat on Codex Harness, 6.2 Sol at Medium. The design and re
 Реализуй второй релиз в существующей рабочей копии codex/yandex-music по docs/CONTEXT.md и критериям в docs/ROADMAP.md. Начни с локальных реплик Piper и офлайн-проверок, затем подключи локальные команды к готовому исполнителю Яндекс Музыки. Сохрани «Джарвис», Vosk по умолчанию и сравнение с GigaAM. Согласуй устройство, фразы и длительность до любого теста с микрофоном или звуком.
 ```
 
-### Chat H · second-release verification
+## Chat H · second-release verification
 
-Continue in the same chat on Codex Harness, 6.2 Sol at Medium. Use only the relevant event range from the local log.
+Continue in the existing `codex/yandex-music` worktree from D163. Use 6.2 Sol at Low for the handoff and log review. Use Medium if runtime integration needs it.
 
 ```text
-Продолжи приёмку второго релиза с D163. Проверь слитное «Джарвис, включи музыку» отдельно от уже подтверждённого сценария в два обращения. Перед новым тестом с микрофоном или звуком согласуй устройство, фразы и длительность.
+Продолжи приёмку второго релиза в существующем worktree codex/yandex-music с D163–D164. Начни с docs/CONTEXT.md и критериев в docs/ROADMAP.md. Проведи только нужные офлайн-проверки. Дай мне точную команду запуска с -SetupRoot, -ConfirmPlanOnly и -SessionLog, условия и ожидаемый результат для двух фраз: «Джарвис, включи музыку» и «Джарвис, почему небо голубое?». Запущу и скажу их сам. После моего голосового отчёта сверь локальный лог, зафиксируй подтверждённое и открытое, обнови чекпойнт и сделай локальный коммит.
 ```
 
 ## Chat I
@@ -94,7 +88,7 @@ Continue in the same chat on Codex Harness, 6.2 Sol at Medium. Use only the rele
 **S12** Continue model qualification if evidence supports an improvement. The first CPU trial is recorded in S10.3.
 
 ```text
-MVP принят. Начинай S12 по AGENTS.md, docs/TASKS.md и docs/ROADMAP.md. Проверь GigaAM-v4 на существующих фикстурах и замерах: wake, вопросы, ложные срабатывания, память, CPU и задержка против Vosk. Сначала офлайн, без живого микрофона. Не заменяй Vosk, пока не будет убедительных сравнений. Перед любым тестом с микрофоном или звуком предупреди меня и дождись согласия. Обнови документацию и дай следующий промпт.
+MVP принят. Начинай S12 по AGENTS.md, docs/TASKS.md и docs/ROADMAP.md. Проверь GigaAM-v4 на существующих фикстурах и замерах: wake, вопросы, ложные срабатывания, память, CPU и задержка против Vosk. Сначала офлайн, без живого микрофона. Не заменяй Vosk, пока не будет убедительных сравнений. Живую проверку проведу я по твоим инструкциям (D164). Обнови документацию и дай следующий промпт.
 ```
 
 ## Chat J
@@ -102,13 +96,13 @@ MVP принят. Начинай S12 по AGENTS.md, docs/TASKS.md и docs/ROADM
 **S13** Start after S11 and with owner approval, to route local actions through an agent or MCP bridge.
 
 ```text
-MVP принят. Начинай S13 по AGENTS.md, docs/TASKS.md и docs/ROADMAP.md. Оставь быстрые ответы на текущем провайдере ChatGPT по подписке, а локальные действия вроде музыки направляй через ограниченный вызов агента (например opencode run) или MCP-мост. Не давай инструменты обычному чату и не исполняй строки оболочки, придуманные моделью. Перед тестом с воспроизведением звука предупреди меня и дождись согласия. Проверь результат и обнови документацию.
+MVP принят. Начинай S13 по AGENTS.md, docs/TASKS.md и docs/ROADMAP.md. Оставь быстрые ответы на текущем провайдере ChatGPT по подписке, а локальные действия вроде музыки направляй через ограниченный вызов агента (например opencode run) или MCP-мост. Не давай инструменты обычному чату и не исполняй строки оболочки, придуманные моделью. Живую проверку проведу я по твоим инструкциям (D164). Проверь результат и обнови документацию.
 ```
 
 ## Resume or escalate
 
-Use the current Codex model with High effort for cross-component debugging. Record the failing check and its evidence before changing a default.
+Raise effort for cross-component debugging when a specific blocker warrants it. Record the failing check and its evidence before changing a default.
 
 ```text
-Прочитай AGENTS.md и docs/CONTEXT.md. Продолжи с первой незавершённой задачи текущего блока по сохранённым результатам. Воспроизведи описанный сбой, если он есть, исправь причину и проверь регрессию. Не повторяй успешные облачные тесты без необходимости. Перед любым тестом с микрофоном или воспроизведением звука предупреди меня и дождись явного согласия. Обнови файлы и скажи, остаться в чате или открыть новый. Дай модель и готовый промпт.
+Прочитай AGENTS.md и docs/CONTEXT.md. Продолжи с первой незавершённой задачи текущего блока по сохранённым результатам. Воспроизведи описанный сбой, если он есть, исправь причину и проверь регрессию. Не повторяй успешные облачные тесты без необходимости. Подготовь живую проверку по D164, я запущу её сам. Обнови файлы и скажи, остаться в чате или открыть новый. Дай модель и готовый промпт.
 ```

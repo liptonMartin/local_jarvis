@@ -95,7 +95,7 @@ The same config supports voice after the D45 warning and explicit consent. The s
 
 The console shows `Распознано:` after a question is finalized and `Джарвис:` before each answer phrase is submitted for speech. `[PLAYBACK_DRAIN]` confirms playback completion for a phrase. `[LATENCY]`, `[USAGE]`, `[BARGE_IN]` and error codes record the corresponding events.
 
-`-SessionLog` mirrors the application's console output to a new UTF-8 `.log` file under the ignored `.jarvis-local/dialogue/` directory on each run. The file path appears at startup. The log contains readable dialogue text and diagnostic events, so review it before sharing. Run without `-SessionLog` for console output only. The JSONL conversation transcript remains a separate optional config setting. To find the latest console log:
+`-SessionLog` mirrors the application's console output to a new UTF-8 `.log` file under the ignored `.jarvis-local/dialogue/` directory on each run. The file path appears at startup. The log contains readable dialogue text and diagnostic events, so review it before sharing. Run without `-SessionLog` for console output only. The JSONL conversation transcript remains a separate optional config setting. For owner-run live acceptance (D164), use the command prepared for the current checkout. Report the phrase, audible result and log path. Keep the dialogue log local for review. To find the latest console log:
 
 ```powershell
 Get-ChildItem .\.jarvis-local\dialogue\jarvis-*.log |

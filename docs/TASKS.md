@@ -6,6 +6,8 @@ The plan is approved. Work by [chat block](CHATS.md) and update this file in pla
 
 **Development handoff · 2026-12-16.** Codex owns architecture and delivery (D84). Chat letters identify work blocks. Prior checkpoints retain their historical model choices. Use the current [Codex guide](CHATS.md) for S10.3 and later work.
 
+**Workflow checkpoint · 2026-12-18.** D164 assigns live tests to the owner and focused offline verification and log review to Codex. Documentation check: `git diff --check` passed. The next unchecked live case is the attached music command in the existing second-release worktree, followed by the attached question. [Handoff](CONTEXT.md) · [Resume prompt](CHATS.md#chat-h--second-release-verification)
+
 ## S0 · Prove plan access
 
 Chat A · OAuth reused (D87) · [Authentication and streaming contract](ARCHITECTURE.md#text-provider)
