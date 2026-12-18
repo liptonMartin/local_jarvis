@@ -424,3 +424,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D182 | Accepted | Reuse the configured setup's compiler scratch for native probe inspection and report the handler and cold-state checks separately. | The owner's first native probe stopped before launch. A read-only comparison reproduced handler verification failure with inherited TEMP and verified the build with writable scratch and zero target processes and sessions. The corrected --inspect-only path reported cold_preflight_ready. The native client exception is still unobserved. |
+
+### 2026-12-18 · Locate the native breakpoint in the installed image
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D183 | Accepted | Report the relative address of the unhandled exception in its mapped image and use it for offline analysis of the installed executable. | The corrected native probe reproduced 0x80000003 in Yandex Music.exe itself with exit code 0x80000003. This reproduces the fault from Python without normal PowerShell dispatch or UI Automation. The exception module alone cannot identify its trigger. The offline synthetic fixture reported a valid KernelBase.dll RVA. No memory contents are read by the probe. |

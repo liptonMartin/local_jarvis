@@ -41,11 +41,24 @@ class DebugEvent(ctypes.Structure):
     _fields_ = [("kind", win.DWORD), ("pid", win.DWORD), ("tid", win.DWORD), ("info", DebugInfo)]
 
 
+class MemoryRegion(ctypes.Structure):
+    _fields_ = [
+        ("base", ctypes.c_void_p), ("allocation_base", ctypes.c_void_p),
+        ("allocation_protect", win.DWORD), ("partition_id", win.WORD),
+        ("size", ctypes.c_size_t), ("state", win.DWORD),
+        ("protect", win.DWORD), ("kind", win.DWORD),
+    ]
+
+
 def observe(command: list[str], cwd: Path) -> dict:
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     mapped_name = ctypes.WinDLL("psapi", use_last_error=True).GetMappedFileNameW
     mapped_name.argtypes = [win.HANDLE, ctypes.c_void_p, win.LPWSTR, win.DWORD]
     mapped_name.restype = win.DWORD
+    kernel.VirtualQueryEx.argtypes = [
+        win.HANDLE, ctypes.c_void_p, ctypes.POINTER(MemoryRegion), ctypes.c_size_t,
+    ]
+    kernel.VirtualQueryEx.restype = ctypes.c_size_t
     kernel.CloseHandle.argtypes = [win.HANDLE]
     kernel.WaitForDebugEvent.argtypes = [ctypes.POINTER(DebugEvent), win.DWORD]
     kernel.ContinueDebugEvent.argtypes = [win.DWORD, win.DWORD, win.DWORD]
@@ -85,9 +98,17 @@ def observe(command: list[str], cwd: Path) -> dict:
                         disposition = DBG_EXCEPTION_NOT_HANDLED
                         if not exception.first_chance and len(result["exceptions"]) < 8:
                             name = ctypes.create_unicode_buffer(1024)
-                            mapped_name(int(process._handle), exception.record.address, name, len(name))
+                            handle = int(process._handle)
+                            address = exception.record.address
+                            mapped_name(handle, address, name, len(name))
+                            region = MemoryRegion()
+                            # Query the mapping, without reading process memory.
+                            found = kernel.VirtualQueryEx(handle, address, ctypes.byref(region), ctypes.sizeof(region))
+                            rva = None
+                            if found and address and region.allocation_base:
+                                rva = f"0x{address - region.allocation_base:X}"
                             result["exceptions"].append({
-                                "code": f"0x{code:08X}", "module": Path(name.value).name or None,
+                                "code": f"0x{code:08X}", "module": Path(name.value).name or None, "rva": rva,
                             })
                 if event.kind == 5:
                     result.update(status="process_exited", exit_code=f"0x{event.info.exit_code:08X}")
@@ -109,8 +130,8 @@ def main() -> int:
     parser.add_argument("--setup-root", required=True, type=Path)
     parser.add_argument("--inspect-only", action="store_true")
     args = parser.parse_args()
-    if sys.platform != "win32":
-        parser.error("This probe requires Windows.")
+    if sys.platform != "win32" or ctypes.sizeof(ctypes.c_void_p) != 8:
+        parser.error("This probe requires 64-bit Python on Windows.")
     adapter = Path(__file__).resolve().parents[1] / "src/jarvis/defaults/yandex_music.ps1"
     scratch = args.setup_root.resolve(strict=True) / ".jarvis-local/music/receipts/_adapter_tmp"
     scratch.mkdir(parents=True, exist_ok=True)
@@ -137,7 +158,7 @@ def main() -> int:
     result = observe([
         str(executable), "--enable-features=UiaProvider", "--force-renderer-accessibility=complete",
     ], executable.parent)
-    print(json.dumps(result))
+    print(json.dumps(result, ensure_ascii=False))
     return 0
 
 
