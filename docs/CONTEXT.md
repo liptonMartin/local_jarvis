@@ -4,10 +4,10 @@
 
 **Evidence.** Two-turn resume is live-verified (D163). Attached default routing and acknowledgement at 891.2 ms are verified, but attached playback is open (D165). On a closed client, the current adapter launches Yandex Music and the process exits after 181 ms with STATUS_BREAKPOINT. No window or session follows (D174). A current direct executor run also failed. The historical executor returned unavailable, while manual Start-Process with the same flags opened a window that the owner closed (D170–D172).
 
-**Current checkpoint.** D178 confirmed the direct executor exit at 197 ms with 0x80000003. D179 found that the client main.log last changed at 11:54:40, during the successful manual run. Earlier control results confirmed first window observation only. The new tool compares a three-second stable window in the original control and the executor preflight, with no UI Automation or playback. CLI help and 11 focused tests passed.
+**Current checkpoint.** D180 confirmed identical 186 ms exits with 0x80000003 before a first window on both D179 routes. Added opt-in Electron fatal source extraction to the window-only tool. Eleven executor tests and synthetic extraction passed.
 
-**Next.** Owner runs the two filtered/piped window-only controls from the same terminal, closing the client fully in between. Compare initial window time, sustained window and exit code. Cold playback and second-release acceptance remain open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
+**Next.** Owner runs one window-only control with --chromium-fatal. Review the exit and any fatal source location. Cold playback and second-release acceptance remain open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
 
 ```text
-Сделал две проверки D179 без Play. Вот JSON для probe и executor: […]. Сравни, появляется ли окно и держится ли оно три секунды. Продолжи диагностику по результату.
+Запустил оконную проверку D180 с --chromium-fatal. Вот итоговый JSON: […]. Проверь источник ошибки в клиенте.
 ```

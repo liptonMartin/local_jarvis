@@ -1,4 +1,4 @@
-﻿param([switch]$Inspect, [string]$LaunchProbeReport, [switch]$ProbeExecutorPath)
+﻿param([switch]$Inspect, [string]$LaunchProbeReport, [switch]$ProbeExecutorPath, [switch]$ProbeChromiumLog)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -293,7 +293,12 @@ function Resume-CurrentWave([string]$priorTrack) {
 }
 
 function Start-VerifiedClient($path) {
-    Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path) -ArgumentList $rendererFlags -PassThru
+    $flags = $rendererFlags
+    if ($ProbeChromiumLog -and $LaunchProbeReport) {
+        $log = Join-Path (Split-Path -Parent $LaunchProbeReport) 'chromium-fatal.log'
+        $flags += '--enable-logging=file', '--log-level=3', ('--log-file="{0}"' -f $log)
+    }
+    Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path) -ArgumentList $flags -PassThru
 }
 
 function Watch-LaunchProbeWindow($process, $path, $result) {
@@ -547,7 +552,7 @@ function Invoke-Request($action) {
     return (Invoke-Wave -Launch:(!$running))
 }
 
-if ($ProbeExecutorPath -and (!$LaunchProbeReport -or $Inspect)) { exit 2 }
+if (($ProbeExecutorPath -or $ProbeChromiumLog) -and (!$LaunchProbeReport -or $Inspect)) { exit 2 }
 if ($LaunchProbeReport) {
     $launchProbe = [ordered]@{
         status = 'preflight_failed'; exit_code = $null

@@ -257,6 +257,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Sustained-window checkpoint · 2026-12-18.** D179 records that the client main.log last changed at 11:54:40, during the successful manual run. Prepared the filtered/piped control and the same control through the executor request and mutex, both stopping before playback. CLI help and 11 focused tests passed. Next unchecked item is the owner-run pair of window observations.
 
+**Client fault diagnostics checkpoint · 2026-12-18.** D180 records identical 186 ms exits with 0x80000003 before the first window on both D179 paths. Added privacy-filtered Electron fatal source extraction to the window-only probe. Eleven executor tests and synthetic extraction passed. Next unchecked item is one owner-run client-side fatal probe.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

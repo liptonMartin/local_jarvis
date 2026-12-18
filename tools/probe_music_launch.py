@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -13,12 +14,30 @@ from jarvis.music import encode_message, now_ms, windows_process_environment
 from jarvis.music_executor import _windows_powershell
 
 
+FATAL_SOURCE = re.compile(
+    rb"\bFATAL:(?:[A-Za-z0-9_.-]+[/\\])*([A-Za-z0-9_.-]+\.(?:cc|cpp|h))"
+    rb"(?:\(([0-9]{1,6})\)|:([0-9]{1,6}))\]"
+)
+
+
+def fatal_sources(path: Path) -> list[str]:
+    if not path.is_file():
+        return []
+    with path.open("rb") as stream:
+        content = stream.read(64 * 1024)
+    return sorted({
+        f"{name.decode('ascii')}:{(paren_line or colon_line).decode('ascii')}"
+        for name, paren_line, colon_line in FATAL_SOURCE.findall(content)
+    })
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("environment", choices=("terminal", "filtered"))
     parser.add_argument("streams", choices=("console", "piped"))
     parser.add_argument("--setup-root", required=True, type=Path)
     parser.add_argument("--executor-path", action="store_true")
+    parser.add_argument("--chromium-fatal", action="store_true")
     args = parser.parse_args()
     if args.executor_path and args.streams != "piped":
         parser.error("--executor-path requires piped streams.")
@@ -36,6 +55,8 @@ def main() -> int:
             str(_windows_powershell()), "-NoLogo", "-NoProfile", "-NonInteractive",
             "-File", str(adapter), "-LaunchProbeReport", str(report),
         ]
+        if args.chromium_fatal:
+            command.append("-ProbeChromiumLog")
         payload = None
         if args.executor_path:
             command.append("-ProbeExecutorPath")
@@ -60,6 +81,8 @@ def main() -> int:
                 json.loads(report.read_text(encoding="utf-8"))
                 if report.is_file() else {"status": "no_probe_report"}
             )
+        if args.chromium_fatal:
+            result["chromium_fatal_sources"] = fatal_sources(scratch / "chromium-fatal.log")
         route = "executor" if args.executor_path else "probe"
         print(json.dumps({"environment": args.environment, "streams": args.streams, "route": route, **result}))
     return 0
