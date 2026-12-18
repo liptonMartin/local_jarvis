@@ -68,4 +68,4 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 ### Second-release candidate limitations
 
 - Explicit My Wave can resume the verified current My Wave queue or start it from cold. Switching from Liked or another current queue stays open. Report failure without invoking the generic Play/Pause control for that switch (D158).
-- Owner qualification still needs an attached voice command through the normal launcher and the current player. The warmed greeting met the latency target in one sample. No warmed music latency or attached-question playback was established (D160).
+- The normal launcher and real player passed the two-turn case. The owner heard music, with a 441.0 ms greeting, 811.5 ms acknowledgement and 1,698.6 ms executor confirmation after dispatch (D163). The attached voice command and attached-question playback are still open.

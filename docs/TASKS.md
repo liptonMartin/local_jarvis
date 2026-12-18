@@ -214,6 +214,7 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 - [x] Confirm the eight isolated-wake replies with the owner (D155).
 - [x] Implement local Piper replies and the follow-up listening turn. Verify isolated and continuous wake offline.
 - [x] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify routing and negative cases offline.
+- [x] Verify the two-turn music path with the normal launcher and the actual player (D163).
 - [ ] **Exit:** Complete the [second-release acceptance cases](ROADMAP.md#second-release-acceptance) and record the measured latency and any open limitations.
 
 **Release candidate checkpoint · 2026-12-18.** D157–D160 record the new path, the warm Wave limitation, the worktree launcher and live evidence. The fake terminal smoke with an explicit log directory exited 0 and reported `devices=none provider=fake`. The actual player resumed, kept its selected item, skipped once and played Liked. Both executor windows ended Paused. A warmed isolated reply reached 469.8 ms. The ordinary app has yet to pass the attached voice-to-player scenario. Next unchecked item is the owner's logged test through the normal launcher. [Resume prompt](CHATS.md#chat-h--second-release-verification)
@@ -221,6 +222,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 **Executor checkpoint · 2026-12-18.** D161 addresses the early unavailable result from the normal launcher. `python -B -X utf8 -m unittest discover -s tests` passed 156 tests. The actual broker process using the same S1 Python executable returned `receipt_unavailable` with a blocked test path and dispatched nothing. `git diff --check` passed. The updated normal voice-to-player path still awaits the owner run.
 
 **Broker startup checkpoint · 2026-12-18.** D162 replaces the Python broker process in the voice route after two observed broker_spawn failures. `python -B -X utf8 -m unittest discover -s tests` passed 158 tests, including cancellation of the worker and rejection of a blocked receipt without a broker subprocess. Silent adapter inspection found one exact Paused Yandex session and one competing session. The corrected voice-to-player result is the next unchecked item.
+
+**Owner retest · 2026-12-18.** D163 confirms actual playback with `MUSIC_ACTION action=default status=playing`, 811.5 ms to the acknowledgement and 1,698.6 ms from dispatch to confirmation. The owner heard the music. The log records separate wake and command turns. Next unchecked live item is the combined voice command. The overall release exit stays open.
 
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 

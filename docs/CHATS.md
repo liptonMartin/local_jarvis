@@ -86,7 +86,7 @@ Continue in the same chat on Codex Harness, 6.2 Sol at Medium. The design and re
 Continue in the same chat on Codex Harness, 6.2 Sol at Medium. Use only the relevant event range from the local log.
 
 ```text
-Разбери мой лог второго релиза в codex/yandex-music. Сверь WAKE, CONTINUATION, ENDPOINT, MUSIC_EXECUTOR, MUSIC_ACTION и LATENCY с docs/CONTEXT.md. Если голосовая команда не сработала, найди причину по логу и воспроизведи офлайн. Перед любым новым тестом со звуком или микрофоном согласуй условия.
+Продолжи приёмку второго релиза с D163. Проверь слитное «Джарвис, включи музыку» отдельно от уже подтверждённого сценария в два обращения. Перед новым тестом с микрофоном или звуком согласуй устройство, фразы и длительность.
 ```
 
 ## Chat I
