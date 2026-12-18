@@ -278,6 +278,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)
 
+**D189 checkpoint.** Reviewed the 13:36 owner session. Standard-user cold startup failed with 0x80000003 at 968 ms. The isolated greeting measured 369.5 ms. Next, verify the 30 s budget and exact attached question using owner-started elevated PowerShell.
+
 ## S12 · Speech model qualification
 
 Chat I · initial offline comparison in S10.3 · M1, M2, M8

@@ -460,3 +460,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D188 | Implemented, live pending | Allow 30 s for Default, Wave and Liked within the existing protocol horizon. | In the D186 and D187 console logs the cold renderer exposed Play after 14.819 and 12.598 s, respectively. Both invoked Play and reached the 20 s request deadline without confirmation. Liked took 8.797 s in D186 and hit the deadline at 20.017 s in D187. The latter log has no Liked stage markers. The extra time tests the slow confirmation hypothesis without repeating playback commands. |
+
+### 2026-12-18 · Standard-user cold startup result
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D189 | Accepted | Record a failed standard-user cold launch. Use owner-started elevated PowerShell for the next acceptance run as a temporary workaround. | The 13:36 console log shows that the process started and exited at 968 ms with 0x80000003, leaving no target process, window or media session. Default returned unconfirmed at 3403.7 ms. D188 addresses a later confirmation timeout. D186 and D187 reached Play in elevated runs. Standard-user startup remains open and the release exit stays unchecked. |

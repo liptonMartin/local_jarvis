@@ -72,3 +72,5 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 
 - D187 confirms owner-heard voice pause and two Paused results at 558.6 and 569.8 ms. Cold playback confirmation still exceeded the 20 s deadline in the elevated run. Liked passed in D186 and timed out in D187. Pause isolation with a competing player remains open.
 D188 raises the Default, Wave and Liked request budget to 30 s. Cold startup and Liked require an owner-run confirmation with the new budget.
+
+- D189 reproduced a standard-user client exit before Play. Elevated PowerShell is a temporary owner-run acceptance workaround. Standard-user cold startup still fails.
