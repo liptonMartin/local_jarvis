@@ -370,3 +370,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D173 | Accepted | Report the initial process exit code and periodic cold startup state through the bounded, allowlisted adapter diagnostics. | The same-console owner run still showed initial process exit before renderer readiness, no window and a 20,020.9 ms timeout. Record elapsed time, process and window counts, exact session count, document presence and Play readiness without copying arbitrary child output. The focused executor suite passed 11 tests including PowerShell state formatting and filtering. Cold acceptance remains open. |
+
+### 2026-12-18 · Cold startup fault isolated
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D174 | Accepted | Keep cold acceptance open and treat the next investigation as a client startup failure in the adapter process context. | The fresh owner log shows the initial client exiting after 181 ms with 0x80000003 (STATUS_BREAKPOINT). All snapshots through 18.811 s show zero target processes, windows, sessions and no Play control. The adapter timed out at 20.022 s. The owner previously opened the same executable and flags manually, and the current direct executor reproduced the failure without voice. No matching Windows Application event or Crashpad dump was found during the read-only check. The code identifies the kind of exception, but not the client component or trigger. No additional repeat of the same voice command is needed for this finding. |
