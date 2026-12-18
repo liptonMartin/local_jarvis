@@ -64,3 +64,8 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 | Playback behavior | On the same Windows laptop, verify generic keep, warm resume and cold My Wave. Verify explicit My Wave from another selection, explicit resume, Liked and Next. Confirm that a competing player keeps its state and that Next advances once. |
 | Failure and negative cases | Verify zero playback dispatch for quoted, negated, ambiguous and named-song inputs. When the intended player or playback cannot be confirmed, provide a brief local failure reply without retries that could apply the command twice. |
 | Voice behavior and delivery | Preserve Vosk default, the GigaAM comparison path, Piper, and existing voice tests. Verify offline first and obtain explicit consent before opening a microphone or playing audible sound. Report target misses and unverified cases before the release verdict. |
+
+### Second-release candidate limitations
+
+- Explicit My Wave can resume the verified current My Wave queue or start it from cold. Switching from Liked or another current queue stays open. Report failure without invoking the generic Play/Pause control for that switch (D158).
+- Owner qualification still needs an attached voice command through the normal launcher and the current player. The warmed greeting met the latency target in one sample. No warmed music latency or attached-question playback was established (D160).

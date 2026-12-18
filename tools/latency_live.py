@@ -18,20 +18,23 @@ from dataclasses import replace
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
+from types import SimpleNamespace
 
 from jarvis.audio import FRAME_MS, Frame, SPEECH_BLOCK, WasapiInput, resolve_wasapi_device
 from jarvis.cli import build_provider
 from jarvis.config import ConfigError, load_config
 from jarvis.conversation import GREETING_PROMPT
 from jarvis.duplex import BargeInDetector, EchoCanceller, PlaybackReference
+from jarvis.music import MusicAction, MusicStatus
 from jarvis.output import ERROR_PHRASES, LocalSpeechOutput, PiperSynthesizer, WasapiPlayer
 from jarvis.speech import MIN_VOICE_THRESHOLD, VoskModel, frame_rms, normalize
-from jarvis.voice import Turn, VoiceTurns, run_voice
+from jarvis.voice import MUSIC_ACKNOWLEDGEMENTS, WAKE_REPLIES, Turn, VoiceTurns, run_voice
 
 PRINTED = {
     "WAKE", "ENDPOINT", "REQUEST", "FIRST_DELTA", "FIRST_PHRASE",
     "PLAYBACK_PREWARM", "PLAYBACK_START", "PLAYBACK_DRAIN", "LATENCY", "ERROR",
     "USAGE", "SHUTDOWN", "IDLE", "INPUT_GAP", "CONTINUATION", "BARGE_IN", "PLAYBACK_STOP",
+    "MUSIC_ACTION",
 }
 STORY = (
     "На крыльце стоял синий зонт.",
@@ -127,6 +130,60 @@ class OneTurnSource:
 
     def close(self) -> None:
         self.source.close()
+
+
+class ReleaseTwoRehearsal(OneTurnSource):
+    """Run the voice pipeline with guarded stand-ins for music and dialogue."""
+
+    cues = (
+        "Джарвис",
+        "включи музыку",
+        "Джарвис, включи музыку",
+        "Джарвис, почему небо голубое?",
+    )
+    expected_kinds = ("local_greeting", "music", "music", "question")
+
+    def __init__(self, source, telemetry, scenario):
+        seconds = 35 if scenario == "attached" else 60
+        super().__init__(source, telemetry, listen_seconds=seconds, hard_seconds=seconds)
+        if scenario == "attached":
+            self.cues = self.cues[2:]
+            self.expected_kinds = self.expected_kinds[2:]
+        self.phase = -1
+        self.actions = []
+        self.questions = 0
+        self.question_exact = False
+
+    async def read(self):
+        now = time.monotonic()
+        if self.started_at is None:
+            self.started_at = now
+        completed = self.telemetry.named("LATENCY")
+        phase = len(completed)
+        kinds = tuple(turn["kind"] for turn in completed)
+        if (kinds != self.expected_kinds[:phase]
+                or phase == len(self.cues) or now - self.started_at >= self.hard_seconds):
+            raise EOFError
+        if self.phase != phase:
+            self.phase = phase
+            print(f"PROMPT {phase + 1} «{self.cues[phase]}»", flush=True)
+        return await self.source.read()
+
+    async def stream(self, messages, cancel):
+        self.questions += 1
+        self.question_exact = (
+            self.phase == len(self.cues) - 1 and self.questions == 1
+            and normalize(messages[-1].content) == "почему небо голубое"
+        )
+        if self.question_exact:
+            yield "Небо голубое из-за рассеяния солнечного света."
+
+    async def execute(self, action):
+        self.actions.append(action)
+        if self.phase < len(self.expected_kinds) and self.expected_kinds[self.phase] == "music" \
+                and action == MusicAction.DEFAULT:
+            return MusicStatus.PLAYING
+        return MusicStatus.UNAVAILABLE
 
 
 class AcceptanceSource(OneTurnSource):
@@ -381,6 +438,9 @@ async def run_live(args) -> int:
         print(f"Ошибка конфигурации: {exc}")
         return 2
     config = replace(config, show_dialogue=False)
+    if args.release_two and (config.provider != "fake" or args.acceptance):
+        print("The second-release rehearsal requires the fake configuration on its own.")
+        return 2
     if args.acceptance == "m2" and config.provider != "chatgpt":
         print("M2 requires the ChatGPT plan configuration.")
         return 2
@@ -432,16 +492,24 @@ async def run_live(args) -> int:
         print("Проверь локальные зависимости и файлы моделей Vosk и Piper.")
         await provider.close()
         return 2
+    prepared = {}
+    if args.release_two:
+        prepared = {text: synthesizer.render(text)
+                    for text in (*WAKE_REPLIES, *MUSIC_ACKNOWLEDGEMENTS.values())}
     reference = PlaybackReference()
     output = LocalSpeechOutput(
         synthesizer,
-        WasapiPlayer(sd, telemetry, reference=reference, device=output_device),
+        WasapiPlayer(sd, telemetry, reference=reference, device=output_device,
+                     keep_open=args.release_two),
+        prepared=prepared,
     )
     if args.wait_for_start and not ready_to_start(args.acceptance):
         await output.close()
         await provider.close()
         return 0
     try:
+        if args.release_two:
+            await output.prepare()
         source.open()
     except Exception:
         telemetry.event("ERROR", code="input")
@@ -452,7 +520,12 @@ async def run_live(args) -> int:
     input_name = sd.query_devices(input_device)["name"]
     output_name = sd.query_devices(output_device)["name"]
     print(f"Live: input={input_name} output={output_name} provider={config.provider}", flush=True)
-    if args.acceptance:
+    music_executor = None
+    if args.release_two:
+        wrapped = ReleaseTwoRehearsal(source, telemetry, args.release_two)
+        provider = SimpleNamespace(stream=wrapped.stream, close=provider.close)
+        music_executor = wrapped.execute
+    elif args.acceptance:
         print(f"READY scenario={args.acceptance}", flush=True)
         wrapped = AcceptanceSource(source, telemetry, args.acceptance)
         if args.acceptance not in REHEARSALS:
@@ -466,9 +539,20 @@ async def run_live(args) -> int:
         status = await run_voice(
             wrapped, output, provider, turns, config, persona, telemetry,
             echo=EchoCanceller(reference), barge=BargeInDetector(),
+            local_wake=bool(args.release_two), music_executor=music_executor,
         )
     finally:
         source.close()
+    if args.release_two:
+        expected_actions = [MusicAction.DEFAULT] * wrapped.expected_kinds.count("music")
+        passed = (wrapped.actions == expected_actions
+                  and wrapped.question_exact and telemetry.question_drained()
+                  and tuple(event["kind"] for event in telemetry.named("LATENCY"))
+                  == wrapped.expected_kinds)
+        print(f"RELEASE_TWO pass={int(passed)} questions={wrapped.questions} "
+              f"actions={len(wrapped.actions)} question_exact={int(wrapped.question_exact)} "
+              + " ".join(f"{key}={value}" for key, value in source.capture_stats().items()), flush=True)
+        return status or int(not passed)
     if args.acceptance:
         print(f"ACCEPTANCE sent={provider.sent} pre_wakes={wrapped.pre_wake_count} "
               f"active_rss_mb={wrapped.active_rss / 1e6:.1f} "
@@ -521,6 +605,8 @@ def main() -> int:
                         help="Open the microphone and output after explicit consent")
     parser.add_argument("--acceptance", choices=("m1", "m2", "m2-exit", *sorted(REHEARSALS)),
                         help="Guard a fixed acceptance prompt and report phase evidence")
+    parser.add_argument("--release-two", nargs="?", const="all", choices=("all", "attached"),
+                        help="Rehearse release two with a fake provider and player")
     parser.add_argument("--wait-for-start", action="store_true",
                         help="Wait for Enter before opening an audio stream")
     parser.add_argument("--config", type=Path, default=Path("config.example.yaml"))

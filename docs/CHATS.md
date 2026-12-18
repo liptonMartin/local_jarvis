@@ -81,6 +81,14 @@ Continue in the same chat on Codex Harness, 6.2 Sol at Medium. The design and re
 Реализуй второй релиз в существующей рабочей копии codex/yandex-music по docs/CONTEXT.md и критериям в docs/ROADMAP.md. Начни с локальных реплик Piper и офлайн-проверок, затем подключи локальные команды к готовому исполнителю Яндекс Музыки. Сохрани «Джарвис», Vosk по умолчанию и сравнение с GigaAM. Согласуй устройство, фразы и длительность до любого теста с микрофоном или звуком.
 ```
 
+### Chat H · second-release verification
+
+Continue in the same chat on Codex Harness, 6.2 Sol at Medium. Use only the relevant event range from the local log.
+
+```text
+Разбери мой лог второго релиза в codex/yandex-music. Сверь WAKE, CONTINUATION, ENDPOINT, MUSIC_EXECUTOR, MUSIC_ACTION и LATENCY с docs/CONTEXT.md. Если голосовая команда не сработала, найди причину по логу и воспроизведи офлайн. Перед любым новым тестом со звуком или микрофоном согласуй условия.
+```
+
 ## Chat I
 
 **S12** Continue model qualification if evidence supports an improvement. The first CPU trial is recorded in S10.3.

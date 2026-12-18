@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from threading import Event
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from jarvis import music_executor
 from jarvis.music import MusicAction, MusicStatus, decode_request, decode_status, encode_message, now_ms
@@ -49,6 +49,12 @@ class MusicProtocolTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 decode_request(payload)
 
+    def test_wave_and_resume_round_trip(self):
+        for action in (MusicAction.WAVE, MusicAction.RESUME):
+            with self.subTest(action=action):
+                payload = encode_message(self.fields | {"action": action})
+                self.assertEqual(decode_request(payload), (self.request_id, action, self.deadline))
+
     def test_response_requires_correlated_status(self):
         response = encode_message({"request_id": self.request_id, "status": "playing"})
         self.assertEqual(decode_status(response, self.request_id), MusicStatus.PLAYING)
@@ -66,7 +72,31 @@ class MusicProtocolTests(unittest.TestCase):
             first = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             second = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             self.assertEqual((first, second), (MusicStatus.PLAYING, MusicStatus.UNCONFIRMED))
-            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel)
+            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel, ANY)
+
+    def test_explicit_receipt_path_and_diagnostic(self):
+        diagnostics = []
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(music_executor.sys, "platform", "win32"),
+            patch.object(music_executor, "_receipt_directory") as default_dir,
+            patch.object(music_executor, "_invoke_adapter", return_value=MusicStatus.PLAYING) as adapter,
+        ):
+            receipts = Path(temporary) / "music" / "receipts"
+            first = music_executor.handle_request(
+                self.payload, self.request_id, self.deadline, Event(),
+                receipt_dir=receipts, report=diagnostics.append,
+            )
+            blocked = receipts / self.request_id
+            self.assertTrue(blocked.is_file())
+            second = music_executor.handle_request(
+                self.payload, self.request_id, self.deadline, Event(),
+                receipt_dir=blocked, report=diagnostics.append,
+            )
+            self.assertEqual((first, second), (MusicStatus.PLAYING, MusicStatus.UNAVAILABLE))
+            self.assertEqual(diagnostics, ["receipt_unavailable"])
+            default_dir.assert_not_called()
+            adapter.assert_called_once()
 
     def test_expired_far_future_and_cancelled_requests_never_reserve_or_dispatch(self):
         with (

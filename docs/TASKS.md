@@ -213,8 +213,12 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 - [x] Confirm the host, voice behavior and music semantics with the owner (D153).
 - [x] Confirm the eight isolated-wake replies with the owner (D155).
 - [x] Implement local Piper replies and the follow-up listening turn. Verify isolated and continuous wake offline.
-- [ ] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify addressed results and negative cases.
+- [x] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify routing and negative cases offline.
 - [ ] **Exit:** Complete the [second-release acceptance cases](ROADMAP.md#second-release-acceptance) and record the measured latency and any open limitations.
+
+**Release candidate checkpoint · 2026-12-18.** D157–D160 record the new path, the warm Wave limitation, the worktree launcher and live evidence. The fake terminal smoke with an explicit log directory exited 0 and reported `devices=none provider=fake`. The actual player resumed, kept its selected item, skipped once and played Liked. Both executor windows ended Paused. A warmed isolated reply reached 469.8 ms. The ordinary app has yet to pass the attached voice-to-player scenario. Next unchecked item is the owner's logged test through the normal launcher. [Resume prompt](CHATS.md#chat-h--second-release-verification)
+
+**Executor checkpoint · 2026-12-18.** D161 addresses the early unavailable result from the normal launcher. `python -B -X utf8 -m unittest discover -s tests` passed 156 tests. The actual broker process using the same S1 Python executable returned `receipt_unavailable` with a blocked test path and dispatched nothing. `git diff --check` passed. The updated normal voice-to-player path still awaits the owner run.
 
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 

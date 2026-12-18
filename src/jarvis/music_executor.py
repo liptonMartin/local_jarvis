@@ -1,5 +1,6 @@
 """Single-request, standard-user broker for the local Windows music adapter."""
 
+import argparse
 import ctypes
 import os
 import subprocess
@@ -7,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 from threading import Event, Thread
-from typing import BinaryIO
+from typing import BinaryIO, Callable
 
 from .music import (
     MAX_HORIZON_MS,
@@ -36,12 +37,14 @@ def _receipt_directory() -> Path:
 
 
 def _invoke_adapter(
-    payload: bytes, request_id: str, deadline_ms: int, cancelled: Event
+    payload: bytes, request_id: str, deadline_ms: int, cancelled: Event,
+    report: Callable[[str], None],
 ) -> MusicStatus:
     try:
         powershell = _windows_powershell()
         script = Path(__file__).resolve().parent / "defaults" / "yandex_music.ps1"
         if not script.is_file() or cancelled.is_set() or now_ms() >= deadline_ms:
+            report("adapter_precondition")
             return MusicStatus.UNAVAILABLE
         adapter = subprocess.Popen(
             [
@@ -55,6 +58,7 @@ def _invoke_adapter(
             env=windows_process_environment(),
         )
     except OSError:
+        report("adapter_spawn")
         return MusicStatus.UNAVAILABLE
 
     pending_input: bytes | None = payload
@@ -71,7 +75,10 @@ def _invoke_adapter(
                 continue
             if adapter.returncode != 0 or cancelled.is_set() or now_ms() >= deadline_ms:
                 break
-            return decode_status(response, request_id)
+            status = decode_status(response, request_id)
+            if status == MusicStatus.UNAVAILABLE:
+                report("player_unavailable")
+            return status
     except (OSError, ValueError, TypeError):
         pass
     finally:
@@ -81,26 +88,36 @@ def _invoke_adapter(
             except ProcessLookupError:
                 pass
             adapter.communicate()
+    report("adapter_protocol")
     return MusicStatus.UNCONFIRMED
 
 
 def handle_request(
-    payload: bytes, request_id: str, deadline_ms: int, cancelled: Event
+    payload: bytes, request_id: str, deadline_ms: int, cancelled: Event,
+    *, receipt_dir: Path | None = None, report: Callable[[str], None] = lambda _: None,
 ) -> MusicStatus:
-    if sys.platform != "win32" or cancelled.is_set():
-        return MusicStatus.UNAVAILABLE
-    if not 0 < deadline_ms - now_ms() <= MAX_HORIZON_MS:
+    if (sys.platform != "win32" or cancelled.is_set()
+            or not 0 < deadline_ms - now_ms() <= MAX_HORIZON_MS):
+        report("request_ineligible")
         return MusicStatus.UNAVAILABLE
     try:
-        directory = _receipt_directory()
+        directory = _receipt_directory() if receipt_dir is None else receipt_dir
+        if not directory.is_absolute():
+            raise ValueError("Music receipt directory must be absolute")
         directory.mkdir(parents=True, exist_ok=True)
+    except (KeyError, OSError, ValueError):
+        report("receipt_unavailable")
+        return MusicStatus.UNAVAILABLE
+    try:
         # Retain the empty receipt even after a crash or uncertain dispatch.
         (directory / request_id).touch(exist_ok=False)
     except FileExistsError:
+        report("duplicate_request")
         return MusicStatus.UNCONFIRMED
-    except (KeyError, OSError, ValueError):
+    except OSError:
+        report("receipt_unavailable")
         return MusicStatus.UNAVAILABLE
-    return _invoke_adapter(payload, request_id, deadline_ms, cancelled)
+    return _invoke_adapter(payload, request_id, deadline_ms, cancelled, report)
 
 
 def _watch_input(stdin: BinaryIO, cancelled: Event) -> None:
@@ -113,8 +130,10 @@ def _watch_input(stdin: BinaryIO, cancelled: Event) -> None:
 
 
 def main() -> int:
-    if len(sys.argv) != 1:
-        return 2
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--diagnostics", action="store_true")
+    parser.add_argument("--receipt-dir", type=Path)
+    args = parser.parse_args()
     # Use the raw stream so the watcher does not hold a buffered I/O lock on exit.
     stdin = sys.stdin.buffer.raw
     payload = stdin.readline(MAX_LINE_BYTES + 1)
@@ -124,8 +143,13 @@ def main() -> int:
         return 2
     cancelled = Event()
     Thread(target=_watch_input, args=(stdin, cancelled), daemon=True).start()
-    status = handle_request(payload, request_id, deadline, cancelled)
-    sys.stdout.buffer.write(encode_message({"request_id": request_id, "status": status}))
+    reasons: list[str] = []
+    status = handle_request(payload, request_id, deadline, cancelled,
+                            receipt_dir=args.receipt_dir, report=reasons.append)
+    response = {"request_id": request_id, "status": status}
+    if args.diagnostics and reasons:
+        response["reason"] = reasons[-1]
+    sys.stdout.buffer.write(encode_message(response))
     sys.stdout.buffer.flush()
     return 0
 

@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $adapter = Join-Path $PSScriptRoot '../src/jarvis/defaults/yandex_music.ps1'
 $tokens = $null
 $errors = $null
@@ -34,7 +34,9 @@ function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
     Assert-Equal ($ArgumentList -join ' ') '--enable-features=UiaProvider --force-renderer-accessibility=complete'
     $script:launches++
 }
-function Get-Document($path, [switch]$Restore) { return 'fixture document' }
+function Get-Document($path, [switch]$Restore) {
+    if (!$script:noDocument) { return 'fixture document' }
+}
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $button = [pscustomobject]@{ Current = [pscustomobject]@{ Name = $playName; IsEnabled = $true } }
@@ -42,12 +44,17 @@ $button | Add-Member ScriptMethod TryGetCurrentPattern { return $script:buttonRe
 $button | Add-Member ScriptMethod GetRuntimeId { return @(1, 2) }
 function Find-Visible($root, $type, $name, $classToken) {
     Assert-Equal $root 'fixture document'
+    if ($type -eq [System.Windows.Automation.ControlType]::Hyperlink) {
+        Assert-Equal $name $homeName
+        return $script:homeLinks
+    }
     if ($type -eq [System.Windows.Automation.ControlType]::Group) {
         Assert-Equal $name $waveName
         Assert-Equal $classToken $waveGroupClass
         return 'fixture group'
     }
     Assert-Equal $type ([System.Windows.Automation.ControlType]::Button)
+    if ($classToken -ceq $waveResetClass) { return $script:contextControls }
     Assert-Equal $classToken $waveButtonClass
     return $script:controls
 }
@@ -67,7 +74,10 @@ try {
 
 $session = [pscustomobject]@{ Status = 'Playing' }
 $session | Add-Member ScriptMethod GetPlaybackInfo {
-    return [pscustomobject]@{ PlaybackStatus = $this.Status }
+    return [pscustomobject]@{
+        PlaybackStatus = $this.Status
+        Controls = [pscustomobject]@{ IsPlayEnabled = $script:resumeEnabled }
+    }
 }
 $expire = $true
 $remaining = 20000
@@ -78,26 +88,36 @@ Assert-Equal (Wait-Playback -stableMs 0 -GetPlaybackControl { $button }) $true
 $remaining = 20000
 $session.Status = 'Paused'
 Assert-Equal (Wait-Playback -stableMs 0 -GetPlaybackControl { $button }) $false
+$fixtureSession = $session
 $session = $null
 $button.Current.Name = $playName
 
 function Get-WaveButton($document) {
     Assert-Equal $document 'fixture document'
-    if (!$script:expire) {
+    if (!$script:expire -and !$script:awayFromWave) {
         $script:buttonReads++
         return $script:button
     }
 }
 function Invoke-Control($element, [switch]$Playback) {
+    if (!$Playback) {
+        Assert-Equal $element 'home link'
+        $script:navigations++
+        $script:awayFromWave = $false
+        return
+    }
     Assert-Equal $element.Current.Name $playName
-    Assert-Equal $Playback.IsPresent $true
     Assert-Equal ($script:buttonReads -ge 4) $true
     $script:invocations++
     $element.Current.Name = $pauseName
 }
-function Wait-Playback([int]$stableMs, [scriptblock]$GetPlaybackControl) {
+function Wait-Playback([int]$stableMs, [scriptblock]$GetPlaybackControl, [string]$priorTrack, [switch]$SameTrack) {
     Assert-Equal $stableMs 1000
-    Assert-Equal (& $GetPlaybackControl).Current.Name $pauseName
+    if ($SameTrack) {
+        Assert-Equal $priorTrack 'fixture track'
+    } else {
+        Assert-Equal (& $GetPlaybackControl).Current.Name $pauseName
+    }
     return $script:confirmed
 }
 
@@ -108,8 +128,10 @@ $verified = $false
 Assert-Equal (Invoke-Request 'default') 'unavailable'
 $verified = $true
 $running = $true
+$noDocument = $true
 Assert-Equal (Invoke-Request 'default') 'unavailable'
 Assert-Equal $launches 0
+$noDocument = $false
 
 $running = $false
 $expire = $true
@@ -133,5 +155,64 @@ $button.Current.Name = $playName
 $buttonReads = 0
 $confirmed = $true
 Assert-Equal (Invoke-Request 'default') 'playing'
+Assert-Equal $launches 3
+Assert-Equal $invocations 2
+
+
+function Get-Track($mediaSession) {
+    if ($null -ne $mediaSession) { return $script:track }
+}
+# The global Pause button cannot prove that the selected queue is My Wave.
+$running = $true
+$session = $fixtureSession
+$session.Status = 'Playing'
+$track = 'fixture track'
+$awayFromWave = $true
+$button.Current.Name = $pauseName
+$buttonReads = $navigations = 0
+$homeLinks = @('home link', 'duplicate home link')
+Assert-Equal (Invoke-Request 'wave') 'unavailable'
+Assert-Equal $navigations 0
+Assert-Equal $invocations 2
+$homeLinks = @('home link')
+$context = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Сбросить Мне нравится и включить Мою волну' } }
+$contextControls = @($context)
+Assert-Equal (Invoke-Request 'wave') 'unavailable'
+Assert-Equal $navigations 1
+Assert-Equal (Invoke-Request 'default') 'already_playing'
+$context.Current.Name = $waveSelectedLabel
+Assert-Equal (Invoke-Request 'wave') 'already_playing'
+$contextControls = @($context, $context)
+Assert-Equal (Invoke-Request 'wave') 'unavailable'
+Assert-Equal $launches 3
+Assert-Equal $invocations 2
+
+function Wait-WinRT($operation, [Type]$resultType) {
+    Assert-Equal $resultType ([bool])
+    return $operation
+}
+$fixtureSession | Add-Member ScriptMethod TryPlayAsync {
+    $script:resumes++
+    return $true
+}
+
+$resumes = 0
+$resumeEnabled = $true
+$track = 'fixture track'
+$session = $null
+Assert-Equal (Invoke-Request 'resume') 'unavailable'
+$session = $fixtureSession
+$session.Status = 'Stopped'
+Assert-Equal (Invoke-Request 'resume') 'unavailable'
+$session.Status = 'Paused'
+$track = $null
+Assert-Equal (Invoke-Request 'resume') 'unavailable'
+$track = 'fixture track'
+$resumeEnabled = $false
+Assert-Equal (Invoke-Request 'resume') 'unavailable'
+Assert-Equal $resumes 0
+$resumeEnabled = $true
+Assert-Equal (Invoke-Request 'resume') 'playing'
+Assert-Equal $resumes 1
 Assert-Equal $launches 3
 Assert-Equal $invocations 2

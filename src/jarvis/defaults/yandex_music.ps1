@@ -7,6 +7,7 @@ $appId = 'ru.yandex.desktop.music'
 $exeName = 'Яндекс Музыка.exe'
 $scheme = 'yandexmusic'
 $waveName = 'Моя волна'
+$homeName = 'Главная'
 $collectionName = 'Коллекция'
 $likedName = 'Мне нравится'
 $playName = 'Воспроизведение'
@@ -14,6 +15,8 @@ $pauseName = 'Пауза'
 $headerClass = 'CommonPageHeader_playControl__gYOuR'
 $waveGroupClass = 'VibePage_meta__kWwRE'
 $waveButtonClass = 'VibePlayerControls_playButton__vnoer'
+$waveResetClass = 'VibeResetButton_button__i8Cvy'
+$waveSelectedLabel = 'Сбросить Моя волна и включить Мою волну'
 $rendererFlags = @('--enable-features=UiaProvider', '--force-renderer-accessibility=complete')
 
 function Get-RemainingMs {
@@ -226,11 +229,47 @@ function Get-WaveButton($document) {
     }
 }
 
-function Start-Wave {
+function Test-CurrentWave($document) {
+    $buttonType = [System.Windows.Automation.ControlType]::Button
+    $context = @(Find-Visible $document $buttonType '' $waveResetClass)
+    return ($context.Count -eq 1 -and $context[0].Current.Name -ceq $waveSelectedLabel)
+}
+
+function Open-WavePage {
+    $document = Get-Document $clientPath -Restore
+    if ($null -eq $document) { return }
+    if ($null -ne (Get-WaveButton $document)) { return $document }
+    $homeLinks = @(Find-Visible $document ([System.Windows.Automation.ControlType]::Hyperlink) $homeName)
+    if ($homeLinks.Count -ne 1) { return }
+    Invoke-Control $homeLinks[0]
+    $navigation = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Wait-Poll
+        $document = Get-Document $clientPath
+        if ($null -ne (Get-WaveButton $document)) { return $document }
+    } while ($navigation.ElapsedMilliseconds -lt 4000)
+}
+
+function Resume-CurrentWave([string]$priorTrack) {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    Assert-Time
-    $script:dispatched = $true
-    Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags
+    $document = Open-WavePage
+    # The page Play/Pause is global. Require the current queue to be My Wave.
+    if ($null -eq $document -or !(Test-CurrentWave $document)) { return 'unavailable' }
+    $session = Get-Session
+    if ($null -eq $session -or (Get-Track $session) -cne $priorTrack) { return 'unavailable' }
+    if (Test-Playing $session) { return 'already_playing' }
+    return (Resume-Track $priorTrack)
+}
+
+function Invoke-Wave([switch]$Launch) {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    if ($Launch) {
+        Assert-Time
+        $script:dispatched = $true
+        Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags
+    } elseif ($null -eq (Open-WavePage)) {
+        return 'unavailable'
+    }
 
     # The renderer can expose Play before startup has settled.
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -302,6 +341,21 @@ function Invoke-Liked {
     return 'unconfirmed'
 }
 
+function Resume-Track([string]$priorTrack) {
+    $session = Get-Session
+    if ($null -eq $session) { return 'unavailable' }
+    $info = $session.GetPlaybackInfo()
+    if ($info.PlaybackStatus -ne 'Paused' -or !$info.Controls.IsPlayEnabled -or
+        (Get-Track $session) -cne $priorTrack) { return 'unavailable' }
+    Assert-Time
+    $script:dispatched = $true
+    if ((Wait-WinRT ($session.TryPlayAsync()) ([bool])) -and
+        (Wait-Playback -stableMs 1000 -priorTrack $priorTrack -SameTrack)) {
+        return 'playing'
+    }
+    return 'unconfirmed'
+}
+
 function Invoke-Request($action) {
     $session = Get-Session
     if ($action -eq 'next') {
@@ -318,26 +372,28 @@ function Invoke-Request($action) {
         return 'unconfirmed'
     }
 
-    if ($action -eq 'default' -and $null -ne $session) {
-        if (Test-Playing $session) { return 'already_playing' }
+    if ($action -cin @('default', 'resume') -and $null -ne $session) {
         $info = $session.GetPlaybackInfo()
-        if ($info.PlaybackStatus -ne 'Paused' -or !$info.Controls.IsPlayEnabled) { return 'unavailable' }
-        $priorTrack = Get-Track $session
-        if (!$priorTrack) { return 'unavailable' }
-        Assert-Time
-        $script:dispatched = $true
-        if ((Wait-WinRT ($session.TryPlayAsync()) ([bool])) -and
-            (Wait-Playback -stableMs 1000 -priorTrack $priorTrack -SameTrack)) {
-            return 'playing'
+        if ($info.PlaybackStatus -eq 'Playing') { return 'already_playing' }
+        if ($info.PlaybackStatus -eq 'Paused') {
+            $priorTrack = Get-Track $session
+            if ($priorTrack) { return (Resume-Track $priorTrack) }
+        } elseif ($info.PlaybackStatus -notin @('Closed', 'Stopped')) {
+            return 'unavailable'
         }
-        return 'unconfirmed'
     }
+    if ($action -eq 'resume') { return 'unavailable' }
 
     $clientPath = Get-Handler
     if (!$clientPath) { return 'unavailable' }
     if ($action -eq 'liked') { return (Invoke-Liked) }
-    if (@(Get-ClientProcesses $clientPath).Count -ne 0 -or @(Get-Matches).Count -ne 0) { return 'unavailable' }
-    return (Start-Wave)
+    $running = @(Get-ClientProcesses $clientPath).Count -gt 0
+    if (!$running -and @(Get-Matches).Count -ne 0) { return 'unavailable' }
+    if ($action -eq 'wave' -and $running) {
+        $priorTrack = Get-Track $session
+        if ($priorTrack) { return (Resume-CurrentWave $priorTrack) }
+    }
+    return (Invoke-Wave -Launch:(!$running))
 }
 
 if ($Inspect) {
@@ -397,7 +453,7 @@ try {
             $deadlineValue = $parsed['deadline_ms']
             if ($parsed.Count -eq 3 -and @($fields).Count -eq 3 -and
                 (($fields | Sort-Object) -join ',') -ceq 'action,deadline_ms,request_id' -and
-                $parsed['action'] -is [string] -and $parsed['action'] -cin @('default', 'liked', 'next') -and
+                $parsed['action'] -is [string] -and $parsed['action'] -cin @('default', 'wave', 'resume', 'liked', 'next') -and
                 ($deadlineValue -is [long] -or $deadlineValue -is [int])) {
                 $deadline = [long]$deadlineValue
                 $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()

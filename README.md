@@ -241,6 +241,25 @@ $env:PYTHONPATH = 'src'
 
 After “Джарвис”, either ask immediately or wait for the reply and ask a follow-up without the wake word. The active session keeps only its own dialogue in RAM. “Пока”, “Всё, спасибо” and “Джарвис, отбой” end the active exchange; the next wake starts a fresh session. The 20 s timer starts after playback drains, pauses while you speak, and resets the session when it expires. Escape in the focused terminal cancels the current turn and resets the session. Ctrl+C exits the app. For a sanitized live session, create ignored `config.local.yaml` with `terminal.show_dialogue: false`; then only telemetry is printed. The local S10.3 reports contain no dialogue or audio.
 
+### Run the second release from its worktree
+
+Use the existing Local Jarvis installation directory when the models, virtual environments and
+DPAPI profile are in the daily-use checkout. Confirm the plan-only Usage settings before launch.
+From the second-release worktree:
+
+~~~powershell
+tools/start_jarvis.ps1 -SetupRoot 'C:\path\to\the\daily-use\local_jarvis' -ConfirmPlanOnly
+~~~
+
+The launcher uses the worktree's code and configuration, the supplied installation's dependencies,
+speech models and existing Local Jarvis DPAPI profile. With `-SessionLog`, the log is written to
+the supplied setup's ignored `.jarvis-local/dialogue` directory. It selects the built-in Intel and Realtek
+endpoints by name. Say «Джарвис» by itself for a local reply. Say «Джарвис, включи музыку» or follow the
+local reply with «включи музыку». Explicit commands include «включи Мою волну», «продолжи трек»,
+«включи избранное» and «следующий трек». The local player is the installed, signed-in Windows
+Yandex Music client. The adapter verifies the supported build for UI-based playback. The current
+candidate leaves an active Liked queue in place if asked to switch directly to My Wave.
+
 Debug transcripts are off by default. Set `conversation.debug_transcripts` to `true` in a local config to write text-only JSONL files per session under the ignored `.jarvis-local/dialogue/` folder. No audio is written and transcript files are never loaded as conversation memory. The preview defaults to local speech assets and the fake text provider; with `config.chatgpt.example.yaml`, a stored OAuth grant and `--confirm-plan-only`, it uses the ChatGPT subscription. Run it from the project root or pass local config and cache paths with `--config` and `--speech-cache`.
 
 ## Compare GigaAM-v4 offline

@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
 from uuid import uuid4
@@ -14,6 +15,8 @@ from uuid import uuid4
 
 class MusicAction(StrEnum):
     DEFAULT = "default"
+    WAVE = "wave"
+    RESUME = "resume"
     LIKED = "liked"
     NEXT = "next"
 
@@ -34,6 +37,10 @@ WINDOWS_PROCESS_ENV = frozenset({
     "USERDOMAIN", "USERNAME", "USERPROFILE", "WINDIR",
 })
 
+BROKER_DIAGNOSTICS = frozenset({
+    "request_ineligible", "receipt_unavailable", "duplicate_request",
+    "adapter_precondition", "adapter_spawn", "adapter_protocol", "player_unavailable",
+})
 MAX_LINE_BYTES = 256
 REQUEST_TIMEOUT_MS = 20_000
 MAX_HORIZON_MS = 30_000
@@ -53,7 +60,7 @@ def encode_message(fields: dict) -> bytes:
     return (json.dumps(fields, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
 
 
-def decode_message(payload: bytes, fields: set[str]) -> dict:
+def decode_message(payload: bytes, fields: set[str], *, optional: tuple[str, ...] = ()) -> dict:
     if (
         len(payload) > MAX_LINE_BYTES
         or not payload.endswith(b"\n")
@@ -68,7 +75,7 @@ def decode_message(payload: bytes, fields: set[str]) -> dict:
         return message
 
     message = json.loads(payload.decode("ascii"), object_pairs_hook=unique_object)
-    if type(message) is not dict or message.keys() != fields:
+    if type(message) is not dict or not fields <= message.keys() <= fields.union(optional):
         raise ValueError("Unexpected message fields")
     return message
 
@@ -84,15 +91,24 @@ def decode_request(payload: bytes) -> tuple[str, MusicAction, int]:
     return request_id, MusicAction(message["action"]), deadline
 
 
-def decode_status(payload: bytes, request_id: str) -> MusicStatus:
-    message = decode_message(payload, {"request_id", "status"})
+def decode_status(payload: bytes, request_id: str,
+                  *, report: Callable[[str], None] | None = None) -> MusicStatus:
+    message = decode_message(payload, {"request_id", "status"},
+                             optional=("reason",) if report is not None else ())
     if message["request_id"] != request_id:
         raise ValueError("Unexpected response ID")
-    return MusicStatus(message["status"])
+    status = MusicStatus(message["status"])
+    if "reason" in message:
+        reason = message["reason"]
+        if type(reason) is not str or reason not in BROKER_DIAGNOSTICS:
+            raise ValueError("Unknown broker diagnostic")
+        report(reason)
+    return status
 
 
 async def _exchange(
-    process: asyncio.subprocess.Process, request: bytes, request_id: str, timeout: float
+    process: asyncio.subprocess.Process, request: bytes, request_id: str, timeout: float,
+    report: Callable[[str], None],
 ) -> MusicStatus:
     assert process.stdin is not None and process.stdout is not None
     try:
@@ -101,9 +117,11 @@ async def _exchange(
             await process.stdin.drain()
             response = await process.stdout.readuntil(b"\n")
             if await process.stdout.read(1) or await process.wait() != 0:
+                report("broker_protocol")
                 return MusicStatus.UNCONFIRMED
-            return decode_status(response, request_id)
+            return decode_status(response, request_id, report=report)
     except (TimeoutError, OSError, EOFError, asyncio.LimitOverrunError, ValueError, TypeError):
+        report("broker_protocol")
         return MusicStatus.UNCONFIRMED
     finally:
         process.stdin.close()
@@ -117,7 +135,8 @@ async def _exchange(
             await process.wait()
 
 
-async def execute_music(action: MusicAction) -> MusicStatus:
+async def execute_music(action: MusicAction, *, receipt_dir: Path | None = None,
+                        report: Callable[[str], None] = lambda _: None) -> MusicStatus:
     """Submit one request. Cancellation never submits a second request."""
     if sys.platform != "win32" or not isinstance(action, MusicAction):
         return MusicStatus.UNAVAILABLE
@@ -125,12 +144,16 @@ async def execute_music(action: MusicAction) -> MusicStatus:
     request_id = uuid4().hex
     deadline = now_ms() + REQUEST_TIMEOUT_MS
     request = encode_message({"request_id": request_id, "action": action, "deadline_ms": deadline})
+    broker_args = ("--diagnostics",)
+    if receipt_dir is not None:
+        broker_args += ("--receipt-dir", str(receipt_dir.resolve()))
     try:
         process = await asyncio.create_subprocess_exec(
             sys.executable,
             "-B",
             "-m",
             "jarvis.music_executor",
+            *broker_args,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
@@ -139,10 +162,11 @@ async def execute_music(action: MusicAction) -> MusicStatus:
             limit=MAX_LINE_BYTES,
         )
     except OSError:
+        report("broker_spawn")
         return MusicStatus.UNAVAILABLE
 
     timeout = max(0, deadline - now_ms()) / 1000 + _CLEANUP_SECONDS
-    exchange = asyncio.create_task(_exchange(process, request, request_id, timeout))
+    exchange = asyncio.create_task(_exchange(process, request, request_id, timeout, report))
     _PENDING.add(exchange)
     exchange.add_done_callback(_PENDING.discard)
     try:

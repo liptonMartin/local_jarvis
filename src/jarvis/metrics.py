@@ -13,6 +13,7 @@ class TurnTiming:
     name_end: float | None = None
     wake: float | None = None
     endpoint_audio: float | None = None
+    utterance_end: float | None = None
     endpoint: float | None = None
     request: float | None = None
     first_delta: float | None = None
@@ -57,6 +58,9 @@ class TurnTiming:
             "request_to_audible_ms": delta(self.request, self.audible_start),
             "name_end_to_audible_ms": delta(self.name_end, self.audible_start),
             "wake_to_audible_ms": delta(self.wake, self.audible_start),
+            "command_end_to_audible_ms": (
+                delta(self.utterance_end, self.audible_start) if self.kind == "music" else None
+            ),
             "first_audible_to_first_drain_ms": delta(self.audible_start, self.first_drain),
             "first_phrase_to_drain_ms": delta(self.first_phrase, self.drain),
             "first_audible_to_drain_ms": delta(self.audible_start, self.drain),

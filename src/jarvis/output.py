@@ -76,11 +76,13 @@ class PiperSynthesizer:
 class WasapiPlayer:
     supports_timing = True
 
-    def __init__(self, driver, telemetry, reference=None, *, device: int | None = None):
+    def __init__(self, driver, telemetry, reference=None, *, device: int | None = None,
+                 keep_open: bool = False):
         self._driver = driver
         self._telemetry = telemetry
         self._reference = reference
         self._device = device
+        self._keep_open = keep_open
         self._idle = asyncio.Event()
         self._idle.set()
         self._stop = False
@@ -128,8 +130,9 @@ class WasapiPlayer:
 
     def prepare(self, *, prewarm: bool = True) -> None:
         """Open the output stream before text is ready so its setup overlaps the reply."""
-        if self._stream is not None:
+        if self._stream is not None and self._stream.active:
             return
+        self._close_stream()
         started = time.monotonic()
         stream = None
         try:
@@ -156,7 +159,7 @@ class WasapiPlayer:
                 prepare_ms=f"{(time.monotonic() - started) * 1000:.1f}",
             )
 
-    async def play(self, pcm: bytes, *, timeline=None) -> bool:
+    async def play(self, pcm: bytes, *, timeline=None, on_start=None) -> bool:
         if not pcm:
             return True
         if len(pcm) % 2 or len(pcm) > DEVICE_RATE * MAX_RENDER_SECONDS * 2:
@@ -178,8 +181,7 @@ class WasapiPlayer:
         plan = _Render(pcm, timeline, submit_at, reference_pcm)
         stream = None
         try:
-            if self._stream is None:
-                self.prepare(prewarm=False)
+            self.prepare(prewarm=False)
             stream = self._stream
             self._render = plan
             deadline = time.monotonic() + len(pcm) / (DEVICE_RATE * 2) + 3
@@ -194,6 +196,14 @@ class WasapiPlayer:
                         setup_ms=f"{(plan.callback_at - plan.submit_at) * 1000:.1f}",
                         device_ms=f"{(plan.started_at - plan.callback_at) * 1000:.1f}",
                     )
+                if on_start is not None and plan.started_at is not None:
+                    remaining = plan.started_at - time.monotonic()
+                    if remaining > 0:
+                        await asyncio.sleep(min(remaining, 0.01))
+                        continue
+                    if not plan.disruptions:
+                        on_start()
+                    on_start = None
                 if plan.finished:
                     if plan.disruptions:
                         raise AudioUnavailable("WASAPI output interrupted")
@@ -224,7 +234,8 @@ class WasapiPlayer:
                     stream.abort()
                 except self._driver.PortAudioError:
                     pass
-            self._close_stream()
+            if not (drained and self._keep_open):
+                self._close_stream()
             if self._reference is not None and plan.reference_entry is not None:
                 self._reference.finish(
                     plan.reference_entry,
@@ -260,6 +271,7 @@ class _Render:
 
 class LocalSpeechOutput:
     supports_timing = True
+    supports_start_notification = True
 
     def __init__(self, synthesizer, player: WasapiPlayer, *, prepared: dict[str, bytes] | None = None):
         self._synthesizer = synthesizer
@@ -278,7 +290,7 @@ class LocalSpeechOutput:
         except (AudioUnavailable, ValueError):
             return
 
-    async def speak(self, text: str, *, timeline=None) -> bool:
+    async def speak(self, text: str, *, timeline=None, on_start=None) -> bool:
         generation = self._generation
         async with self._lock:
             if generation != self._generation:
@@ -294,7 +306,10 @@ class LocalSpeechOutput:
                 timeline.first_pcm = time.monotonic()
             if generation == self._generation:
                 if getattr(self._player, "supports_timing", False):
-                    played = await self._player.play(pcm, timeline=timeline)
+                    options = {"timeline": timeline}
+                    if on_start is not None:
+                        options["on_start"] = on_start
+                    played = await self._player.play(pcm, **options)
                 else:
                     played = await self._player.play(pcm)
                 return bool(played)
