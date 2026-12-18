@@ -7,11 +7,12 @@ import asyncio
 import sys
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from .config import ConfigError, load_config
-from .chatgpt import ChatGPTPlanProvider
+from .chatgpt import ChatGPTPlanProvider, plan_access_token
 from .fakes import FakeSpeechInput, FakeSpeechOutput, FakeTextStream
 from .interfaces import Cancellation, ChatMessage, ConsoleTelemetry, ReplyUnavailable
 from .keystore import CredentialError, store_key_interactive
@@ -39,7 +40,7 @@ class LoggedConsole:
         self.log.flush()
 
 
-def build_provider(config, telemetry, *, confirm_plan_only: bool = False):
+def build_provider(config, telemetry, *, confirm_plan_only: bool = False, plan_state_dir: Path | None = None):
     if config.provider == "fake":
         return FakeTextStream()
     if config.provider == "deepseek":
@@ -53,7 +54,8 @@ def build_provider(config, telemetry, *, confirm_plan_only: bool = False):
     def on_usage(usage: dict[str, int]) -> None:
         telemetry.event("USAGE", **usage)
 
-    return ChatGPTPlanProvider(config.model, on_usage=on_usage)
+    token_loader = partial(plan_access_token, state_dir=plan_state_dir)
+    return ChatGPTPlanProvider(config.model, on_usage=on_usage, token_loader=token_loader)
 
 
 async def run(config_path: Path | None = None, *, voice: bool = False,
@@ -63,7 +65,8 @@ async def run(config_path: Path | None = None, *, voice: bool = False,
               output_device: int | None = None,
               input_name: str | None = None,
               output_name: str | None = None,
-              confirm_plan_only: bool = False) -> int:
+              confirm_plan_only: bool = False,
+              plan_state_dir: Path | None = None) -> int:
     try:
         config = load_config(config_path)
         persona_path = (config_path.parent if config_path else Path.cwd()) / config.persona_file
@@ -76,7 +79,9 @@ async def run(config_path: Path | None = None, *, voice: bool = False,
 
     telemetry = ConsoleTelemetry()
     try:
-        provider = build_provider(config, telemetry, confirm_plan_only=confirm_plan_only)
+        provider = build_provider(
+            config, telemetry, confirm_plan_only=confirm_plan_only, plan_state_dir=plan_state_dir,
+        )
     except ConfigError as exc:
         print(f"Ошибка конфигурации: {exc}", file=sys.stderr)
         return 2
@@ -86,6 +91,7 @@ async def run(config_path: Path | None = None, *, voice: bool = False,
                 config, persona, speech_cache, provider, telemetry,
                 input_device=input_device, output_device=output_device,
                 input_name=input_name, output_name=output_name,
+                music_receipt_dir=plan_state_dir / "music" / "receipts" if plan_state_dir else None,
             )
         if live_greeting:
             return await run_live_greeting(
@@ -223,12 +229,14 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
                             *, input_device: int | None = None,
                             output_device: int | None = None,
                             input_name: str | None = None,
-                            output_name: str | None = None) -> int:
+                            output_name: str | None = None,
+                            music_receipt_dir: Path | None = None) -> int:
     from .audio import AudioUnavailable, WasapiInput, resolve_wasapi_device
     from .duplex import BargeInDetector, EchoCanceller, PlaybackReference
     from .output import ERROR_PHRASES, LocalSpeechOutput, PiperSynthesizer, WasapiPlayer
+    from .music import execute_music
     from .speech import VoskModel
-    from .voice import VoiceTurns, run_voice, say
+    from .voice import MUSIC_ACKNOWLEDGEMENTS, WAKE_REPLIES, VoiceTurns, run_voice, say
 
     telemetry.event("STARTING", mode="voice", provider=config.provider)
     try:
@@ -236,6 +244,10 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
 
         model = VoskModel(cache / "vosk-model-small-ru-0.22", config.wake_word)
         synthesizer = PiperSynthesizer(cache / f"{config.voice}.onnx")
+        local_phrases = (*WAKE_REPLIES, *MUSIC_ACKNOWLEDGEMENTS.values())
+        prepared = {text: synthesizer.render(text) for text in local_phrases}
+        if not all(prepared.values()):
+            raise ValueError("Empty local reply")
         if input_name is not None:
             input_device = resolve_wasapi_device(
                 sd, "input", index=input_device, name=input_name
@@ -252,12 +264,13 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
     reference = PlaybackReference()
     output = LocalSpeechOutput(
         synthesizer, WasapiPlayer(
-            sd, telemetry, reference=reference, device=output_device
-        )
+            sd, telemetry, reference=reference, device=output_device, keep_open=True
+        ), prepared=prepared,
     )
     echo = EchoCanceller(reference)
     barge = BargeInDetector()
     try:
+        await output.prepare()
         source.open()
     except AudioUnavailable:
         try:
@@ -274,9 +287,16 @@ async def run_voice_preview(config, persona: str, cache: Path, provider, telemet
         print(f"Local Jarvis · локальная речь · подписка ChatGPT · {config.model}. Ctrl+C — выход.")
     turns = VoiceTurns(model.decoder, config, telemetry,
                        wake_decoder_factory=model.wake_decoder)
+    music_executor = None
+    if config.provider == "chatgpt" and sys.platform == "win32":
+        music_executor = partial(
+            execute_music, receipt_dir=music_receipt_dir,
+            report=lambda code: telemetry.event("MUSIC_EXECUTOR", code=code),
+        )
     return await run_voice(
         source, output, provider, turns, config, persona, telemetry,
-        echo=echo, barge=barge,
+        echo=echo, barge=barge, local_wake=True,
+        music_executor=music_executor,
     )
 
 
@@ -291,10 +311,14 @@ def main(argv=None) -> None:
                         help="Read the DeepSeek API key with hidden input and store it with Windows DPAPI")
     parser.add_argument("--speech-cache", type=Path, default=Path(".jarvis-local/speech"),
                         help="Directory containing installed local voice models")
+    parser.add_argument("--plan-state-dir", type=Path,
+                        help="Reuse the Local Jarvis DPAPI profile from this directory")
     parser.add_argument("--confirm-plan-only", action="store_true",
                         help="Confirm that ChatGPT paid credits are disabled and the balance is zero")
     parser.add_argument("--session-log", action="store_true",
                         help="Save console dialogue and diagnostics under .jarvis-local/dialogue")
+    parser.add_argument("--session-log-dir", type=Path, default=DIALOGUE_LOG_DIR,
+                        help="Directory for the opt-in local text log")
     parser.add_argument("--input-device", type=int, default=None,
                         help="WASAPI input index; default is the system default input")
     parser.add_argument("--output-device", type=int, default=None,
@@ -320,11 +344,11 @@ def main(argv=None) -> None:
     with ExitStack() as stack:
         if args.session_log:
             try:
-                DIALOGUE_LOG_DIR.mkdir(parents=True, exist_ok=True)
+                args.session_log_dir.mkdir(parents=True, exist_ok=True)
                 started = datetime.now().astimezone()
                 log = stack.enter_context(NamedTemporaryFile(
                     mode="w", encoding="utf-8", buffering=1, delete=False,
-                    dir=DIALOGUE_LOG_DIR, prefix=started.strftime("jarvis-%Y%m%d-%H%M%S-"),
+                    dir=args.session_log_dir, prefix=started.strftime("jarvis-%Y%m%d-%H%M%S-"),
                     suffix=".log",
                 ))
             except OSError:
@@ -332,7 +356,7 @@ def main(argv=None) -> None:
                 raise SystemExit(2) from None
             stack.enter_context(redirect_stdout(LoggedConsole(sys.stdout, log)))
             stack.enter_context(redirect_stderr(LoggedConsole(sys.stderr, log)))
-            log_path = DIALOGUE_LOG_DIR / Path(log.name).name
+            log_path = args.session_log_dir / Path(log.name).name
             print(f"Локальный журнал: {log_path}", flush=True)
             print(f"Запуск: {started.isoformat(timespec='seconds')}", flush=True)
         try:
@@ -341,7 +365,7 @@ def main(argv=None) -> None:
                 speech_cache=args.speech_cache,
                 input_device=args.input_device, output_device=args.output_device,
                 input_name=args.input_name, output_name=args.output_name,
-                confirm_plan_only=args.confirm_plan_only,
+                confirm_plan_only=args.confirm_plan_only, plan_state_dir=args.plan_state_dir,
             ))
         except KeyboardInterrupt:
             code = 0

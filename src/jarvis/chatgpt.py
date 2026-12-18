@@ -7,15 +7,18 @@ from .http_stream import StreamingHttpProvider, https_chat_stream
 from .interfaces import ChatMessage, ReplyUnavailable
 
 
-def plan_access_token() -> str:
+def plan_access_token(*, state_dir=None) -> str:
     try:
         from jarvis_plan import auth, storage
     except ImportError:
         raise ReplyUnavailable("plan_setup") from None
 
     try:
-        with storage.profile_store() as path:
+        directory = storage.STATE_DIR if state_dir is None else state_dir
+        with storage.profile_store(directory) as path:
             return auth.access_token(path)
+    except OSError:
+        raise ReplyUnavailable("plan_authorization") from None
     except auth.RemoteError as error:
         if error.status in (401, 403) or error.code in auth.UNUSABLE_REFRESH:
             raise ReplyUnavailable("plan_authorization") from None

@@ -102,6 +102,30 @@ class PlaybackTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events.names, ["PLAYBACK_START", "PLAYBACK_STOP",
                                         "PLAYBACK_START", "PLAYBACK_DRAIN"])
 
+    async def test_prepared_playback_reuses_stream_and_notifies_after_dac_onset(self):
+        driver, events = Driver(), Events()
+        player = WasapiPlayer(driver, events, keep_open=True)
+        player.prepare()
+        stream, = driver.opens
+        seen = []
+        output = LocalSpeechOutput(
+            SimpleNamespace(render=lambda _: self.fail("Unexpected synthesis")),
+            player, prepared={"Включаю": b"\x01\x01" * 6},
+        )
+        for _ in range(2):
+            played = asyncio.create_task(
+                output.speak("Включаю", on_start=lambda: seen.append(tuple(events.names))))
+            await asyncio.sleep(0)
+            stream.write_callback()
+            self.assertFalse(played.done())
+            stream.write_callback()
+            self.assertTrue(await played)
+        self.assertEqual([event[-1] for event in seen], ["PLAYBACK_START", "PLAYBACK_START"])
+        self.assertEqual(len(driver.opens), 1)
+        self.assertFalse(stream.closed)
+        await output.close()
+        self.assertTrue(stream.closed)
+
     async def test_unavailable_or_disconnected_output_closes(self):
         driver = Driver()
         player = WasapiPlayer(driver, Events())

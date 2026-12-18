@@ -76,6 +76,15 @@ class ChatGPTPlanTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 2)
         self.assertIn("--confirm-plan-only", stderr.getvalue())
 
+    def test_confirmed_provider_uses_explicit_jarvis_profile_directory(self):
+        config = SimpleNamespace(provider="chatgpt", model="gpt-6-luna")
+        profile = Path("fixture-jarvis-state")
+        with patch.object(cli, "plan_access_token", return_value="fixture-token") as load_token:
+            provider = cli.build_provider(
+                config, None, confirm_plan_only=True, plan_state_dir=profile)
+            self.assertEqual(provider._authorization(), "fixture-token")
+        load_token.assert_called_once_with(state_dir=profile)
+
     def test_confirmed_config_selects_only_chatgpt(self):
         config = SimpleNamespace(provider="chatgpt", model="gpt-6-luna")
         self.assertIsInstance(cli.build_provider(config, None, confirm_plan_only=True),

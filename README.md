@@ -95,13 +95,34 @@ The same config supports voice after the D45 warning and explicit consent. The s
 
 The console shows `Распознано:` after a question is finalized and `Джарвис:` before each answer phrase is submitted for speech. `[PLAYBACK_DRAIN]` confirms playback completion for a phrase. `[LATENCY]`, `[USAGE]`, `[BARGE_IN]` and error codes record the corresponding events.
 
-`-SessionLog` mirrors the application's console output to a new UTF-8 `.log` file under the ignored `.jarvis-local/dialogue/` directory on each run. The file path appears at startup. The log contains readable dialogue text and diagnostic events, so review it before sharing. Run without `-SessionLog` for console output only. The JSONL conversation transcript remains a separate optional config setting. To find the latest console log:
+`-SessionLog` mirrors the application's console output to a new UTF-8 `.log` file under the ignored `.jarvis-local/dialogue/` directory on each run. The file path appears at startup. The log contains readable dialogue text and diagnostic events, so review it before sharing. Run without `-SessionLog` for console output only. The JSONL conversation transcript remains a separate optional config setting. For owner-run live acceptance (D164), use the command prepared for the current checkout. Report the phrase, audible result and log path. Keep the dialogue log local for review. To find the latest console log:
 
 ```powershell
 Get-ChildItem .\.jarvis-local\dialogue\jarvis-*.log |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1 -ExpandProperty FullName
 ```
+
+## Control Yandex Music on Windows (S11)
+
+The Windows ChatGPT voice mode accepts each of these complete local commands after the wake word.
+
+| Say | Expected action |
+| --- | --- |
+| «Джарвис, включи музыку» or «Джарвис, запусти музыку» | Keep active playback, resume the paused item, or start My Wave from a closed client on the verified build. |
+| «Джарвис, включи избранное» or «Джарвис, запусти избранное» | Open and play «Мне нравится» in the accessible desktop client. |
+| «Джарвис, следующий» or «Джарвис, включи следующий трек» | Advance the playing Yandex Music session once. |
+| «Джарвис, отключи музыку» or «Джарвис, пауза» | Pause the exact Yandex Music session. |
+
+Music is the success feedback. Jarvis speaks a local error if the action is unavailable or cannot be confirmed. These commands bypass inference and normal dialogue history. Say the wake word again for the next command. Escape cancels a pending request. An action Windows already accepted may still complete.
+
+Run the read-only check from the project root in an interactive Windows session.
+
+```powershell
+powershell.exe -NoProfile -NonInteractive -File .\src\jarvis\defaults\yandex_music.ps1 -Inspect
+```
+
+Cold My Wave and Liked automation are qualified on build `5.132.0.r22696840`. The executor starts the client with `--enable-features=UiaProvider --force-renderer-accessibility=complete` and waits for its My Wave Play control. Liked needs the same renderer access and a responsive Collection page. A client started manually may need to be relaunched with those flags for Liked. [S11 evidence](docs/MUSIC_RESEARCH.md#closed-client-to-liked-executor-run--2026-12-17)
 
 ## Run the S1 offline speech probe on Windows
 
@@ -221,6 +242,25 @@ $env:PYTHONPATH = 'src'
 
 After “Джарвис”, either ask immediately or wait for the reply and ask a follow-up without the wake word. The active session keeps only its own dialogue in RAM. “Пока”, “Всё, спасибо” and “Джарвис, отбой” end the active exchange; the next wake starts a fresh session. The 20 s timer starts after playback drains, pauses while you speak, and resets the session when it expires. Escape in the focused terminal cancels the current turn and resets the session. Ctrl+C exits the app. For a sanitized live session, create ignored `config.local.yaml` with `terminal.show_dialogue: false`; then only telemetry is printed. The local S10.3 reports contain no dialogue or audio.
 
+### Run the second release from its worktree
+
+Use the existing Local Jarvis installation directory when the models, virtual environments and
+DPAPI profile are in the daily-use checkout. Confirm the plan-only Usage settings before launch.
+From the second-release worktree:
+
+~~~powershell
+tools/start_jarvis.ps1 -SetupRoot 'C:\path\to\the\daily-use\local_jarvis' -ConfirmPlanOnly
+~~~
+
+The launcher uses the worktree's code and configuration, the supplied installation's dependencies,
+speech models and existing Local Jarvis DPAPI profile. With `-SessionLog`, the log is written to
+the supplied setup's ignored `.jarvis-local/dialogue` directory. It selects the built-in Intel and Realtek
+endpoints by name. Say «Джарвис» by itself for a local reply. Say «Джарвис, включи музыку» or follow the
+local reply with «включи музыку». Explicit commands include «включи Мою волну», «продолжи трек»,
+«включи избранное» and «следующий трек». The local player is the installed, signed-in Windows
+Yandex Music client. The adapter verifies the supported build for UI-based playback. The current
+candidate leaves an active Liked queue in place if asked to switch directly to My Wave.
+
 Debug transcripts are off by default. Set `conversation.debug_transcripts` to `true` in a local config to write text-only JSONL files per session under the ignored `.jarvis-local/dialogue/` folder. No audio is written and transcript files are never loaded as conversation memory. The preview defaults to local speech assets and the fake text provider; with `config.chatgpt.example.yaml`, a stored OAuth grant and `--confirm-plan-only`, it uses the ChatGPT subscription. Run it from the project root or pass local config and cache paths with `--config` and `--speech-cache`.
 
 ## Compare GigaAM-v4 offline
@@ -258,4 +298,4 @@ Offline verification from the project root in PowerShell (`PYTHONPATH=src`, `PYT
 .\.venv-s1\Scripts\python.exe -X utf8 -m compileall -q src tests tools
 ```
 
-On 2026-12-16 these gave **106 active tests OK** in `.venv-s1`, 10 S9 tests OK, **6 S2 and 36 S6 tests OK** in the fresh standard-library `.venv-s2`, and `compileall` exit 0; `.venv-s1` `pip check` was clean. On 2026-12-17 a separate clean S1 venv reproduced all 22 pins. Where the isolated SRT build stalled, install `setuptools==80.9.0 wheel==0.45.1` first and add `--no-build-isolation` to the S1 dependency command. In that environment, `pip check`, 112 active tests and `compileall` passed. The Codex handoff reran all 106 active tests, `pip check` and `compileall`, and verified the offline terminal exited 0 at EOF. [TASKS](docs/TASKS.md#s10--accept-or-hold-the-mvp) tracks the remaining S10.3 work. S11 has not started.
+On 2026-12-16 these gave **106 active tests OK** in `.venv-s1`, 10 S9 tests OK, **6 S2 and 36 S6 tests OK** in the fresh standard-library `.venv-s2`, and `compileall` exit 0; `.venv-s1` `pip check` was clean. On 2026-12-17 a separate clean S1 venv reproduced all 22 pins. Where the isolated SRT build stalled, install `setuptools==80.9.0 wheel==0.45.1` first and add `--no-build-isolation` to the S1 dependency command. In that environment, `pip check`, 112 active tests and `compileall` passed. The Codex handoff reran all 106 active tests, `pip check` and `compileall`, and verified the offline terminal exited 0 at EOF. [TASKS](docs/TASKS.md#s10--accept-or-hold-the-mvp) tracks the remaining S10.3 work. The separate [S11 branch](docs/TASKS.md#s11--yandex-music-after-mvp) passed 149 offline tests.

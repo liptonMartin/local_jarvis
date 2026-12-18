@@ -6,6 +6,8 @@ The plan is approved. Work by [chat block](CHATS.md) and update this file in pla
 
 **Development handoff · 2026-12-16.** Codex owns architecture and delivery (D84). Chat letters identify work blocks. Prior checkpoints retain their historical model choices. Use the current [Codex guide](CHATS.md) for S10.3 and later work.
 
+**Workflow checkpoint · 2026-12-18.** D164 assigns live tests to the owner and focused offline verification and log review to Codex. Documentation check: `git diff --check` passed. The next unchecked live case is the attached music command in the existing second-release worktree, followed by the attached question. [Handoff](CONTEXT.md) · [Resume prompt](CHATS.md#chat-h--second-release-verification)
+
 ## S0 · Prove plan access
 
 Chat A · OAuth reused (D87) · [Authentication and streaming contract](ARCHITECTURE.md#text-provider)
@@ -172,8 +174,111 @@ Chat G · Codex, High effort if offered · S9
 
 Chat H · accepted MVP, separate request
 
-- [ ] Follow [the next release plan](ROADMAP.md#next-release). Verify player targeting before integrating the intent.
-- [ ] **Exit:** “Джарвис, включи музыку” starts or resumes the intended app once, leaves other players untouched and accurately reports failures.
+
+- [x] Finish Windows player qualification. On build `5.132.0.r22696840`, the closed client reached My Wave and then Liked in the same window through the executor, with a final addressed pause (D149–D150). Warm resume (D124), active keep and addressed Next through the executor (D143), audible Next (D131), audible Liked (D137) and competing-session isolation (D131, D138) use their recorded results.
+- [x] Wire the explicit local phrases for default playback, Liked playback and Next to the separate executor after qualification. D141–D142 record the contract and Windows voice wiring. The offline suite passed 148 tests.
+- [x] **Exit:** The default action keeps active playback, resumes a paused item in the open client, or starts My Wave on cold launch. Liked playback replaces the active selection. Next advances once in the intended client. Other players are unaffected. D150 records the final verdict for the qualified build.
+
+**Research checkpoint · 2026-12-17.** D119–D121 capture the owner-confirmed scope and D122 records the proposed local process contract. The attached `codex/yandex-music` checkout starts from the `v0.2.0` tag. A read-only Windows PowerShell WinRT probe outside the sandbox found one available media session and no exact match to the single Yandex Music Start menu app ID. No launch, audio or inference took place. Next unchecked work is the documented player feasibility check with the actual paused client and cold launch. Continue Chat H with 6.2 Sol at Medium.
+
+
+**Cold-launch checkpoint · 2026-12-17.** D123 records two owner-consented cold trials. Windows opened the verified Yandex Music Shell entry and exposed a matching session. Trial one accepted Play at 3.384 s, but yielded no confirmed or audible playback. Trial two exposed Closed with Play disabled and never became eligible. The competing session retained its playback state in both. S11 remains open. No runtime changes. Next possible qualification is a deliberately paused item as a warm control and a normal close/reopen test with fresh consent. [Trial details](MUSIC_RESEARCH.md#cold-launch-trials--2026-12-17)
+
+**Paused-track checkpoint · 2026-12-17.** D124 records successful addressed resume of the owner-prepared item. Windows reported Playing 105 ms after the request and the owner heard the item. After a complete close and reopen, a brief eligible session disappeared before the guarded test could send Play. A separately approved immediate repeat returned true and briefly reported Playing, but the session disappeared and the owner heard silence. The competing session retained its playback state. S11 remains open, with no production changes. [Evidence](MUSIC_RESEARCH.md#paused-track-control-and-reopen--2026-12-17)
+
+**Public-interface checkpoint · 2026-12-17.** D125 records the source review and a successful read-only registry check for the installed `yandexmusic` URI handler. No documented programmable path for both required scenarios was identified. The community `play-vibe` lead is unqualified. No new playback trial or runtime test ran. `git diff --check` passed. The next unchecked task remains desktop qualification with a documented path and fresh consent for audio. [Evidence](MUSIC_RESEARCH.md#public-interface-review--2026-12-17)
+
+**Windows documentation follow-up · 2026-12-17.** D126 records the read-only file version check (`5.132.0.r22696840`, exit 0) and the current desktop guidance review. No new documented route for the two required scenarios was found. No live tests or runtime changes. `git diff --check` passed. The next unchecked item is to qualify both operations when vendor documentation is available. [Evidence](MUSIC_RESEARCH.md#follow-up-on-current-windows-documentation--2026-12-17)
+
+**My Wave deep-link checkpoint · 2026-12-17.** D127 records a local archive check and one owner-consented `play-vibe` cold invocation. Windows PowerShell 5.1 exited 0 with Paused at 1.797 s, no observed Playing, zero target processes after normal close and one unchanged competing session. The owner heard silence within the approximately 4.4 s window. No Ynison request or runtime change. `git diff --check` passed. Next unchecked item is to qualify the installed player after obtaining better renderer or vendor evidence.
+
+**Cold My Wave and Next checkpoint · 2026-12-17.** D128–D130 record three consented Windows PowerShell 5.1 probes, all exit 0. The owner heard cold My Wave after Windows reported Playing at 7.873 s. The corrected Next probe returned true and showed a different Playing item after 455 ms. Audible transition was unobserved. The owner removed cold same-track resume from the gate and added the Liked playlist and Next. Next unchecked player work is the Liked playlist operation and audible Next verification. [Evidence](MUSIC_RESEARCH.md#cold-my-wave-updated-scope-and-addressed-next--2026-12-17)
+
+**Audible Next and Liked research checkpoint · 2026-12-17.** The owner heard one addressed Next, and Windows showed a different Playing item at 951 ms with the competing session state preserved. Read-only ASAR inspection distinguished playlist navigation from playback and found no addressed Liked playback route on the installed build. D131–D133 retain the production interface and Liked qualification gates. No executor changes. [Evidence](MUSIC_RESEARCH.md#audible-next-and-liked-playlist-interface-review--2026-12-17)
+
+**Effective handler checkpoint · 2026-12-17.** The current Windows association resolves the expected executable and command for the installed build. The read-only association and unregistered-scheme probes exited 0. Inspection of the startup and tray command surface found no addressed Liked playback operation. The owner retained the current interface requirements and left S11 open (D134). The next unchecked item remains supported Windows playback qualification. [Evidence](MUSIC_RESEARCH.md#effective-windows-handler-and-qualification-hold--2026-12-17)
+
+**Liked UI Automation checkpoint · 2026-12-17.** Two consented launches distinguished shell-only UIA from the working two-flag access configuration. One addressed header Invoke started Liked and replaced the queue per the owner's observation. The 5.68 s automated check returned unconfirmed. D135–D137 leave the remaining navigation, automatic verification and cold My Wave gates open. [Evidence](MUSIC_RESEARCH.md#windows-ui-automation-trial-for-liked--2026-12-17)
+
+**Liked navigation and My Wave support checkpoint · 2026-12-17.** Windows PowerShell 5.1 UIA and GSMTC probes exited 0. D138 records navigation through Collection and automatic confirmation at 5.621 s, with addressed pause restored and one competing session unchanged. D139 records the read-only build check and targeted review of current vendor documentation. No production URI contract was found. D140 subsequently authorized the verified build only. Next unchecked work is the executor and its version guard. [Liked evidence](MUSIC_RESEARCH.md#liked-navigation-and-automated-confirmation--2026-12-17) · [My Wave evidence](MUSIC_RESEARCH.md#cold-my-wave-production-support-follow-up--2026-12-17)
+
+**Executor checkpoint · 2026-12-17.** The packaged Windows adapter's `-Inspect` verified the effective handler and exact version. A synthetic probe rejected the alternate version, a foreign-only session and ambiguous targets. The mirror of the linked checkout passed 148 offline tests. With consent on Realtek, cold My Wave, active keep, addressed Next, warm Liked after ordinary restart with flags and warm same-track resume returned confirmed results. Both attempts to navigate Collection after the cold URI remained unverified. The owner handles profile observations. The follow-up below tests the My Wave page button and records the remaining cold-path limitation. [Executor evidence](MUSIC_RESEARCH.md#executor-verification--2026-12-17)
+
+**My Wave button checkpoint · 2026-12-17.** Delaying the URI until after working navigation still left Collection navigation unconfirmed (D145). With renewed consent on Realtek, one Invoke on the exact My Wave page control reached stable Playing at 5.369 s and the Pause label. The same window reached Collection and the Liked header, then paused. The candidate passed the no-device fixture and 148 offline tests. The consented cold broker retest returned unconfirmed after 20.248 s with no exact media session. D147 retains the verified URI implementation. The next chat is scoped by D148 to the closed client → My Wave → Liked end-to-end scenario. [Evidence](MUSIC_RESEARCH.md#my-wave-button-qualification--2026-12-17)
+
+**S11 exit · 2026-12-17.** D149–D150 replace the URI startup and close S11. One Realtek run through `execute_music` confirmed cold My Wave at 11.361 s, Liked at 8.197 s in the same PID and window with a changed item, and final Paused. `-Inspect` confirmed zero client processes and exact sessions before the run and one exact Paused session afterward. The Windows adapter fixture and the full 149-test offline suite passed. The next unchecked feature is S12, when requested. [Evidence](MUSIC_RESEARCH.md#closed-client-to-liked-executor-run--2026-12-17) · [Chat I](CHATS.md#chat-i)
+
+## Second release · local voice replies and Yandex Music
+
+Chat H · Codex Harness · 6.2 Sol · Medium
+
+- [x] Confirm the host, voice behavior and music semantics with the owner (D153).
+- [x] Confirm the eight isolated-wake replies with the owner (D155).
+- [x] Implement local Piper replies and the follow-up listening turn. Verify isolated and continuous wake offline.
+- [x] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify routing and negative cases offline.
+- [x] Verify the two-turn music path with the normal launcher and the actual player (D163).
+- [x] Verify addressed pause through the normal voice path (D187).
+- [ ] **Exit:** Complete the [second-release acceptance cases](ROADMAP.md#second-release-acceptance) and record the measured latency and any open limitations.
+
+**Release candidate checkpoint · 2026-12-18.** D157–D160 record the new path, the warm Wave limitation, the worktree launcher and live evidence. The fake terminal smoke with an explicit log directory exited 0 and reported `devices=none provider=fake`. The actual player resumed, kept its selected item, skipped once and played Liked. Both executor windows ended Paused. A warmed isolated reply reached 469.8 ms. The ordinary app has yet to pass the attached voice-to-player scenario. Next unchecked item is the owner's logged test through the normal launcher. [Resume prompt](CHATS.md#chat-h--second-release-verification)
+
+**Executor checkpoint · 2026-12-18.** D161 addresses the early unavailable result from the normal launcher. `python -B -X utf8 -m unittest discover -s tests` passed 156 tests. The actual broker process using the same S1 Python executable returned `receipt_unavailable` with a blocked test path and dispatched nothing. `git diff --check` passed. The updated normal voice-to-player path still awaits the owner run.
+
+**Broker startup checkpoint · 2026-12-18.** D162 replaces the Python broker process in the voice route after two observed broker_spawn failures. `python -B -X utf8 -m unittest discover -s tests` passed 158 tests, including cancellation of the worker and rejection of a blocked receipt without a broker subprocess. Silent adapter inspection found one exact Paused Yandex session and one competing session. The corrected voice-to-player result is the next unchecked item.
+
+**Owner retest · 2026-12-18.** D163 confirms actual playback with `MUSIC_ACTION action=default status=playing`, 811.5 ms to the acknowledgement and 1,698.6 ms from dispatch to confirmation. The owner heard the music. The log records separate wake and command turns. Next unchecked live item is the combined voice command. The overall release exit stays open.
+
+**Attached retest and readiness checkpoint · 2026-12-18.** D165 confirms attached default recognition, a 891.2 ms acknowledgement and one unavailable result. The successful two-turn resume took 1,665.8 ms from dispatch. No provider request occurred in the session. Added voice aliases and bounded renderer readiness. The focused test_voice.py suite passed 19 tests, the no-device music_wave_fixture.ps1 passed, and git diff --check passed. The next unchecked items are owner-run cold Wave, Next and Liked through the launcher, then the attached question. The release exit remains open.
+
+**Cold startup diagnosis · 2026-12-18.** D166 reproduced the handler check failure in a read-only Python child process. Redirecting TEMP and TMP to a writable path verified the handler and zero running target processes or sessions. The focused test_music_executor.py suite passed 10 tests. Next unchecked item is one owner-run cold voice command with the normal launcher.
+
+**Cold timeout checkpoint · 2026-12-18.** D167 records default/unconfirmed at 20,024.9 ms and no client window. Added fixed cold-start milestones. The focused test_music_executor.py suite passed 11 tests including the no-device PowerShell fixture. Next unchecked item is a single owner-run cold voice command with milestone logging.
+
+**Process launch checkpoint · 2026-12-18.** D168 recorded a returned launch call without a renderer or Play milestone and a timeout at 20,023.2 ms. Scoped compiler scratch to Add-Type and added an early exit marker. Read-only Inspect verified the handler, and the focused executor suite passed 11 tests. Next unchecked item is owner-run cold startup.
+
+**Early exit checkpoint · 2026-12-18.** D169 records a cold process that started and exited without a renderer or Play milestone. The owner saw no window. The normal voice turn ended unconfirmed at 20,021.5 ms. Next unchecked item is a direct default executor action with the current worktree, S1 interpreter and launcher receipt path, run by the owner.
+
+**Direct executor checkpoint · 2026-12-18.** D170 reproduces the early exit without the voice entry point. Verified the 5b1cd16 adapter blob and historical import path in the ignored control snapshot. Next unchecked item is one owner-run cold default call with that snapshot.
+
+**Historical executor checkpoint · 2026-12-18.** D171 records unavailable from 5b1cd16. A silent inspection verified the installed build and zero target processes or sessions. Next unchecked item is a manual cold Start-menu launch and, if it works, a launch with the two qualified flags in the owner's normal terminal environment.
+
+**Manual launch checkpoint · 2026-12-18.** D172 confirms that Start-Process with both qualified flags opened the player in the owner's regular PowerShell. The owner closed it manually. Removed the adapter no-console flag. The focused executor suite passed 11 tests. Next unchecked item is one owner-run cold voice command from the same regular PowerShell.
+
+**Cold startup diagnostics checkpoint · 2026-12-18.** D173 confirms initial process exit before renderer readiness even with the inherited console. Captures exit code and startup state every two seconds. The focused executor suite passed 11 tests. Next unchecked item is one owner-run cold request with the expanded session log.
+
+**Client startup fault checkpoint · 2026-12-18.** D174 confirms client exit at 181 ms with 0x80000003 and continued absence of processes, windows or sessions. The next unchecked item is to isolate which adapter launch context difference triggers the failure. Reuse the existing voice and direct executor logs.
+
+**Launch-context control checkpoint · 2026-12-18.** D175 adds tools/probe_music_launch.py to exercise the same verified launch under two environment choices and two stream choices. The CLI help and 11 focused executor tests passed offline, including window and exit-code fixtures. Next unchecked item is the owner-run window-only matrix. Close the client manually between successful cases.
+
+**Native window readiness checkpoint · 2026-12-18.** D176 records all four D175 controls opening a window in 223–225 ms. Cold Wave now waits for a stable native window before UI Automation. All 11 focused executor tests passed. The next unchecked item is one owner-run cold voice request with window, renderer and playback milestones.
+
+**Stderr checkpoint · 2026-12-18.** D177 records the post-D176 client exit after 179 ms with 0x80000003, before window, renderer or Play. Match the successful probe ordinary stderr handle inside a per-request temporary directory. The 11 focused executor tests passed. Cold playback remains open. Next unchecked item: owner-run direct cold executor control.
+
+**Direct cold fault checkpoint · 2026-12-18.** D178 confirms 0x80000003 after 197 ms under the ordinary stderr handle. Shortened the wait after confirmed failed launch with no remaining target. All 11 focused executor tests passed. Cold startup remains open. Next unchecked item is identifying the client exception trigger using a different diagnostic path.
+
+**Sustained-window checkpoint · 2026-12-18.** D179 records that the client main.log last changed at 11:54:40, during the successful manual run. Prepared the filtered/piped control and the same control through the executor request and mutex, both stopping before playback. CLI help and 11 focused tests passed. Next unchecked item is the owner-run pair of window observations.
+
+**Client fault diagnostics checkpoint · 2026-12-18.** D180 records identical 186 ms exits with 0x80000003 before the first window on both D179 paths. Added privacy-filtered Electron fatal source extraction to the window-only probe. Eleven executor tests and synthetic extraction passed. Next unchecked item is one owner-run client-side fatal probe.
+
+**Native exception checkpoint · 2026-12-18.** D181 records the 188 ms exit with no Electron fatal source. Verified NUL access and native exception-code and module capture on synthetic processes. Next unchecked item is the owner-run native probe with a closed client.
+
+**Native preflight checkpoint · 2026-12-18.** D182 fixes compiler scratch for the native tool. The corrected --inspect-only command passed with zero target processes and sessions. The initial owner invocation stopped before client startup. Next unchecked item is the corrected native launch control.
+
+**Native module checkpoint · 2026-12-18.** D183 confirms 0x80000003 in the installed executable. Added relative exception address and verified it on the synthetic fixture. Next unchecked item is one owner-run native probe to report the RVA for static examination of the installed PE.
+
+**Sandbox startup checkpoint · 2026-12-18.** D184 maps RVA 0x2A1DC28 to the breakpoint following the Chromium alternate desktop result check. Verified native register capture on a synthetic fixture. The next unchecked item is the owner's sandbox_result from the verified client.
+
+**Window station checkpoint · 2026-12-18.** D185 confirms sandbox result 12. A device-free Windows probe separately returned access denied while creating a station. The current tested command already matches the successful cold launch executable, arguments and working directory. Next unchecked item is an owner-managed fresh Windows sign-in followed by the existing cold launch.
+
+**Playback and pause checkpoint · 2026-12-18.** D186 records cold Play, timeout at 20,034.3 ms, confirmed Next and Liked, and owner-reported audible playback from elevated PowerShell. Added addressed pause. Nineteen voice and eleven executor tests passed. Next unchecked items are live pause, standard-user cold startup and provider reachability.
+
+**Owner pause checkpoint · 2026-12-18.** D187 confirms two pause turns and attached default playback. Cold playback confirmation and a Liked retry timed out, while other ChatGPT turns produced speech. Next unchecked items are the exact attached question and consistent cold and Liked confirmation. Standard-user cold startup, explicit cross-queue Wave and live pause isolation with a competing player stay open.
+
+**Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
+
+**Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)
+
+**D189 checkpoint.** Reviewed the 13:36 owner session. Standard-user cold startup failed with 0x80000003 at 968 ms. The isolated greeting measured 369.5 ms. Next, verify the 30 s budget and exact attached question using owner-started elevated PowerShell.
 
 ## S12 · Speech model qualification
 
@@ -188,3 +293,7 @@ Chat J · accepted MVP and S11 · M4, M7
 
 - [ ] Keep quick replies on the approved direct ChatGPT plan route (D87). Route local actions, for example music, through a bounded agent call or an MCP bridge. Keep tools out of the plain quick-reply request; never execute model-produced shell strings.
 - [ ] **Exit:** One verified local action through the routed path, with failure handling, timeout and cancellation; plain quick replies receive no tool access.
+
+**D188 checkpoint.** The targeted music executor and voice suites passed offline. Next, run the logged standard-user cold start, Liked and exact attached question. Observe pause isolation only with a competing player prepared. Keep the release exit and cross-queue Wave open.
+
+**D190 release checkpoint.** The owner accepted the second release for personal use with open issues. Reviewed the elevated 13:39 session. Track D190 follow-ups in the next release and leave the technical exit unchecked.

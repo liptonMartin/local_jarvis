@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import random
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from .interfaces import (
 )
 from .keyboard import EscapeKey
 from .metrics import TurnTiming
+from .music import MusicAction, MusicStatus
 from .output import ERROR_PHRASES
 from .speech import (
     Continuation,
@@ -33,7 +36,60 @@ from .speech import (
 from .streaming import stream_answer
 
 QUESTION_SILENCE = SPEECH_RATE * 950 // 1000
+FINAL_MUSIC_SILENCE = SPEECH_RATE * 720 // 1000
+WAKE_REPLIES = (
+    "Опять работа?",
+    "Да, босс",
+    "Да, сэр",
+    "Слушаю, босс",
+    "Что нужно, босс?",
+    "На связи, босс",
+    "Слушаю, сэр",
+    "Что на этот раз, сэр?",
+)
 EXIT_PHRASES = frozenset({"все спасибо", "пока", "отбой"})
+MUSIC_COMMANDS = {
+    MusicAction.DEFAULT: (
+        "включи музыку", "запусти музыку", "поставь музыку", "давай музыку",
+        "включи песню", "поставь песню",
+    ),
+    MusicAction.WAVE: (
+        "включи мою волну", "запусти мою волну", "поставь мою волну", "моя волна",
+    ),
+    MusicAction.RESUME: (
+        "продолжи трек", "продолжи музыку", "продолжи песню", "возобнови музыку",
+        "возобнови воспроизведение",
+    ),
+    MusicAction.LIKED: (
+        "включи избранное", "поставь избранное", "включи мне нравится",
+        "включи плейлист мне нравится", "запусти избранное",
+    ),
+    MusicAction.PAUSE: (
+        "пауза", "поставь на паузу", "поставь музыку на паузу", "выключи музыку", "отключи музыку",
+    ),
+    MusicAction.NEXT: (
+        "следующий", "следующий трек", "следующая песня", "переключи",
+        "переключи трек", "переключи на следующий трек", "включи следующий трек",
+    ),
+}
+MUSIC_ACKNOWLEDGEMENTS = {
+    MusicAction.DEFAULT: "Включаю",
+    MusicAction.WAVE: "Включаю Мою волну",
+    MusicAction.RESUME: "Продолжаю",
+    MusicAction.LIKED: "Включаю избранное",
+    MusicAction.NEXT: "Переключаю",
+    MusicAction.PAUSE: "Ставлю на паузу",
+}
+MUSIC_PHRASES = {
+    phrase: action for action, phrases in MUSIC_COMMANDS.items() for phrase in phrases
+}
+
+
+def music_intent(text: str) -> MusicAction | None:
+    words = text.split()
+    if words.count("пожалуйста") == 1:
+        words.remove("пожалуйста")
+    return MUSIC_PHRASES.get(" ".join(words))
 
 
 @dataclass(frozen=True)
@@ -41,14 +97,17 @@ class Turn:
     kind: str
     text: str = ""
     timing: TurnTiming | None = field(default=None, compare=False, repr=False)
+    music_action: MusicAction | None = field(default=None, compare=False, repr=False)
 
 
 class Question:
-    def __init__(self, origin: int, decoder_factory):
+    def __init__(self, origin: int, decoder_factory, route_music=None):
         self.limit = origin + MAX_SPEECH_SAMPLES
         self.last_voice = origin
         self.decoder = decoder_factory(origin)
         self.parts: list[str] = []
+        self._route_music = route_music
+        self._partial = False
 
     def _collect(self, result) -> None:
         if result.final and result.text:
@@ -59,15 +118,26 @@ class Question:
             piece = frame.slice(frame.start, min(frame.end, self.limit))
             if voiced(piece.pcm):
                 self.last_voice = piece.end
-            self._collect(self.decoder.feed(piece))
-        if frame.end >= self.limit or frame.end - self.last_voice >= QUESTION_SILENCE:
+            result = self.decoder.feed(piece)
+            self._collect(result)
+            self._partial = not result.final and bool(result.text)
+        silence = frame.end - self.last_voice
+        final_music = (
+            silence >= FINAL_MUSIC_SILENCE and self.parts and not self._partial
+            and self._route_music is not None
+            and self._route_music(normalize(" ".join(self.parts))) is not None
+        )
+        if frame.end >= self.limit or silence >= QUESTION_SILENCE or final_music:
             self._collect(self.decoder.finish())
             text = normalize(" ".join(self.parts))
             if not text:
                 return Turn("empty")
             if text in EXIT_PHRASES or text == "джарвис отбой":
                 return Turn("exit")
-            return Turn("question", text)
+            action = None
+            if self._route_music is not None and (silence >= QUESTION_SILENCE or final_music):
+                action = self._route_music(text)
+            return Turn("question", text, music_action=action)
         return None
 
 
@@ -75,6 +145,7 @@ class VoiceTurns:
     def __init__(self, decoder_factory, config, telemetry, *, wake_decoder_factory=None):
         self._decoder = decoder_factory
         self._wake = WakeDetector(wake_decoder_factory or decoder_factory, config.wake_word)
+        self._wake_prefix = normalize(config.wake_word) + " "
         self._gap = config.continuation_gap_ms
         self._telemetry = telemetry
         self.on_wake = None
@@ -87,6 +158,7 @@ class VoiceTurns:
     def reset(self, *, active: bool = False) -> None:
         self._wake.reset()
         self._active = active
+        self._music_follow_up = False
         self._origin = 0
         self._pending: list[Frame] = []
         self._lead: deque[Frame] = deque()
@@ -94,6 +166,16 @@ class VoiceTurns:
         self._question: Question | None = None
         self._expected: int | None = None
         self._timing: TurnTiming | None = TurnTiming() if active else None
+
+    def allow_music_follow_up(self) -> None:
+        self._music_follow_up = self._active
+
+    def _route_music(self, text: str) -> MusicAction | None:
+        if self._timing is not None and self._timing.wake is not None:
+            return music_intent(text)
+        if text.startswith(self._wake_prefix):
+            return music_intent(text.removeprefix(self._wake_prefix))
+        return music_intent(text) if self._music_follow_up else None
 
     def _done(self, turn: Turn, frame: Frame) -> Turn:
         timing = self._timing
@@ -103,6 +185,10 @@ class VoiceTurns:
             timing.kind = turn.kind
             timing.endpoint = now
             timing.endpoint_audio = audio_at
+            if self._question is not None:
+                timing.utterance_end = frame.at + (
+                    self._question.last_voice - frame.start
+                ) / SPEECH_RATE
             self._telemetry.event(
                 "ENDPOINT",
                 kind=turn.kind,
@@ -123,7 +209,7 @@ class VoiceTurns:
         if not decision:
             return self._done(Turn("greeting"), frame)
         self._continuation = None
-        self._question = Question(self._origin, self._decoder)
+        self._question = Question(self._origin, self._decoder, self._route_music)
         pending, self._pending = self._pending, []
         for buffered in pending:
             turn = self._question.feed(buffered)
@@ -150,7 +236,7 @@ class VoiceTurns:
                 self._lead.popleft()
             if not voiced(frame.pcm):
                 return None
-            self._question = Question(self._lead[0].start, self._decoder)
+            self._question = Question(self._lead[0].start, self._decoder, self._route_music)
             for buffered in self._lead:
                 self._question.feed(buffered)
             self._lead.clear()
@@ -192,7 +278,7 @@ class VoiceTurns:
         if not buffered:
             return None
         self._expected = buffered[0].start
-        self._question = Question(buffered[0].start, self._decoder)
+        self._question = Question(buffered[0].start, self._decoder, self._route_music)
         for frame in buffered:
             turn = self.feed(frame)
             if turn is not None:
@@ -200,12 +286,15 @@ class VoiceTurns:
         return None
 
 
-async def say(output, text: str, telemetry, *, timeline: TurnTiming | None = None) -> bool:
+async def say(output, text: str, telemetry, *, timeline: TurnTiming | None = None,
+              on_start: Callable[[], None] | None = None) -> bool:
     try:
+        options = {}
         if timeline is not None and getattr(output, "supports_timing", False):
-            result = await output.speak(text, timeline=timeline)
-        else:
-            result = await output.speak(text)
+            options["timeline"] = timeline
+        if on_start is not None and getattr(output, "supports_start_notification", False):
+            options["on_start"] = on_start
+        result = await output.speak(text, **options)
     except (AudioUnavailable, ValueError):
         telemetry.event("ERROR", code="output")
         print("Динамики недоступны или не удалось озвучить фразу. Проверь вывод звука.")
@@ -215,7 +304,7 @@ async def say(output, text: str, telemetry, *, timeline: TurnTiming | None = Non
 
 @dataclass
 class _ActiveTurn:
-    request: object
+    request: object | None
     cancel: Cancellation
     task: asyncio.Task
     played_parts: list[str]
@@ -223,7 +312,8 @@ class _ActiveTurn:
 
 
 async def run_voice(source, output, provider, turns, config, persona, telemetry,
-                    *, conversation=None, escape=None, echo=None, barge=None) -> int:
+                    *, conversation=None, escape=None, echo=None, barge=None, local_wake=False,
+                    music_executor: Callable[[MusicAction], Awaitable[MusicStatus]] | None = None) -> int:
     if conversation is None:
         transcript = (
             DialogueTranscript(Path(".jarvis-local/dialogue"))
@@ -242,6 +332,7 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
     active: _ActiveTurn | None = None
     deferred = None
     pending_turn: Turn | None = None
+    last_wake_reply: str | None = None
     lingering: set[asyncio.Task] = set()
     telemetry.event("IDLE", mode="voice", provider=config.provider)
 
@@ -278,9 +369,63 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
         if not turn.task.done():
             turn.task.cancel()
         await stop_task
-        retire(turn.task)
+        if turn.request is None:
+            await asyncio.gather(turn.task, return_exceptions=True)
+        else:
+            retire(turn.task)
+
+    async def play_music(executor, action: MusicAction, timeline: TurnTiming) -> None:
+        dispatch: asyncio.Task | None = None
+
+        async def execute() -> MusicStatus:
+            timeline.request = time.monotonic()
+            status = await executor(action)
+            telemetry.event("MUSIC_ACTION", action=action.value, status=status.value,
+                            elapsed_ms=f"{(time.monotonic() - timeline.request) * 1000:.1f}")
+            return status
+
+        def on_start() -> None:
+            nonlocal dispatch
+            if dispatch is None:
+                dispatch = asyncio.create_task(execute())
+
+        text = MUSIC_ACKNOWLEDGEMENTS[action]
+        if config.show_dialogue:
+            print(f"Джарвис: {text}", flush=True)
+        timeline.first_phrase = time.monotonic()
+        try:
+            spoken = await say(output, text, telemetry, timeline=timeline, on_start=on_start)
+            if spoken and not getattr(output, "supports_start_notification", False):
+                on_start()
+            if dispatch is None:
+                telemetry.event("ERROR", code="music_acknowledgement")
+                return
+            status = await dispatch
+            if status in (MusicStatus.UNAVAILABLE, MusicStatus.UNCONFIRMED):
+                text = ERROR_PHRASES["music_" + status.value]
+                print(text)
+                await say(output, text, telemetry)
+        finally:
+            if dispatch is not None and not dispatch.done():
+                dispatch.cancel()
+                await asyncio.gather(dispatch, return_exceptions=True)
 
     async def handle_turn(turn: Turn) -> _ActiveTurn | None:
+        nonlocal last_wake_reply
+        if local_wake and turn.kind == "greeting":
+            text = random.choice([reply for reply in WAKE_REPLIES if reply != last_wake_reply])
+            last_wake_reply = text
+            timeline = turn.timing or TurnTiming()
+            timeline.kind = "local_greeting"
+
+            async def greet() -> None:
+                timeline.first_phrase = time.monotonic()
+                if config.show_dialogue:
+                    print(f"Джарвис: {text}", flush=True)
+                await say(output, text, telemetry, timeline=timeline)
+
+            task = asyncio.create_task(greet())
+            return _ActiveTurn(None, Cancellation.create(), task, [], timeline)
         if turn.kind == "exit":
             await stop_output()
             turns.reset()
@@ -296,6 +441,15 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
             conversation.reset_session("empty")
             telemetry.event("IDLE", reason="empty")
             return None
+        if music_executor is not None and turn.music_action is not None:
+            turns.reset()
+            source.discard_pending()
+            barge.reset()
+            conversation.reset_session("music_action")
+            timeline = turn.timing or TurnTiming()
+            timeline.kind = "music"
+            task = asyncio.create_task(play_music(music_executor, turn.music_action, timeline))
+            return _ActiveTurn(None, Cancellation.create(), task, [], timeline)
         if turn.kind == "question" and config.show_dialogue:
             print(f"Распознано: {turn.text}", flush=True)
         prompt = GREETING_PROMPT if turn.kind == "greeting" else turn.text
@@ -374,7 +528,8 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                         continue
                     except asyncio.CancelledError:
                         await stop_output()
-                        conversation.fail_request(active.request)
+                        if active.request is not None:
+                            conversation.fail_request(active.request)
                         active.timeline.interrupted = True
                         active.timeline.emit(telemetry, reason="cancelled")
                         turns.reset()
@@ -382,9 +537,15 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                         barge.reset()
                         active = None
                         continue
-                    conversation.finish_turn(active.request, " ".join(active.played_parts))
+                    if active.request is not None:
+                        conversation.finish_turn(active.request, " ".join(active.played_parts))
+                    if active.timeline.kind == "local_greeting":
+                        conversation.listen_after_wake()
+                        if music_executor is not None:
+                            turns.allow_music_follow_up()
+                    else:
+                        source.discard_pending()
                     active.timeline.emit(telemetry)
-                    source.discard_pending()
                     barge.reset()
                     active = None
                     continue
@@ -438,6 +599,8 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
                 turn = turns.feed(frame)
                 if turn is not None:
                     active = await handle_turn(turn)
+                continue
+            if active.request is None:
                 continue
             if is_audio and pcm:
                 if echo is not None:
@@ -493,10 +656,13 @@ async def run_voice(source, output, provider, turns, config, persona, telemetry,
         if active is not None:
             active.timeline.interrupted = True
             active.timeline.emit(telemetry, reason="shutdown")
-            active.cancel.cancel()
-            if not active.task.done():
-                active.task.cancel()
-            retire(active.task)
+            if active.request is None:
+                await stop_active(active)
+            else:
+                active.cancel.cancel()
+                if not active.task.done():
+                    active.task.cancel()
+                retire(active.task)
             active = None
         for pending in list(lingering):
             if not pending.done():
