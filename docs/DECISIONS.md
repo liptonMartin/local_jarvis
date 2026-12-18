@@ -340,3 +340,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D168 | Accepted | Scope writable TEMP and TMP to Add-Type compilation and restore the normal environment before starting Yandex Music. Observe an early exit of the initial process. | The owner saw no window. D167 logged cold_launch_requested and cold_process_started, with no renderer or Play milestone and a 20,023.2 ms timeout. Both target process and session counts were zero afterward. Restoring inherited TEMP removes a difference from the qualified executor launch. Read-only Inspect verified the handler and the focused executor suite passed 11 tests. The cause of the missing window remains unconfirmed pending owner evidence. |
+
+### 2026-12-18 · Direct executor control
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D169 | Accepted | Use one owner-run direct default action from a regular Windows Terminal as the next control, with the current worktree, interpreter and receipt path. | After D168 the normal launcher recorded cold_launch_requested, cold_process_started and cold_process_exited, with no renderer or Play milestone. The owner saw no window and the turn ended unconfirmed at 20,021.5 ms. The current executor control is needed to tell whether the failure reproduces independently of the voice entry point. Cold acceptance remains open. |
