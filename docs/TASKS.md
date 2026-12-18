@@ -239,6 +239,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Direct executor checkpoint · 2026-12-18.** D170 reproduces the early exit without the voice entry point. Verified the 5b1cd16 adapter blob and historical import path in the ignored control snapshot. Next unchecked item is one owner-run cold default call with that snapshot.
 
+**Historical executor checkpoint · 2026-12-18.** D171 records unavailable from 5b1cd16. A silent inspection verified the installed build and zero target processes or sessions. Next unchecked item is a manual cold Start-menu launch and, if it works, a launch with the two qualified flags in the owner's normal terminal environment.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

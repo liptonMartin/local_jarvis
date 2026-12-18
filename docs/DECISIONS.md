@@ -352,3 +352,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D170 | Accepted | Compare the historical D150 executor against the current direct executor failure before changing launch semantics. | In regular Windows Terminal the current executor returned adapter_protocol, cold_launch_requested, cold_process_started, cold_process_exited and unconfirmed. The owner saw no window. This reproduces the fault without the voice launcher. Prepared the historical 5b1cd16 sources under the ignored setup directory and verified the adapter blob and Python import offline. The historical live control remains open. |
+
+### 2026-12-18 · Separate plain launch from executor startup
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D171 | Accepted | Use a manual Start-menu launch as the next control, then compare the qualified launch flags if plain launch works. | The owner-run historical 5b1cd16 executor returned unavailable. Its coarse result does not identify whether it reached launch. Read-only Windows inspection verified build 5.132.0.r22696840 and zero target sessions or processes. No matching recent Application Error, Windows Error Reporting or hang event was found. Cold acceptance remains open. |
