@@ -4,10 +4,10 @@
 
 **Evidence.** Two-turn resume is live-verified (D163). Attached default routing and acknowledgement at 891.2 ms are verified, but attached playback is open (D165). On a closed client, the current adapter launches Yandex Music and the process exits after 181 ms with STATUS_BREAKPOINT. No window or session follows (D174). A current direct executor run also failed. The historical executor returned unavailable, while manual Start-Process with the same flags opened a window that the owner closed (D170–D172).
 
-**Current checkpoint.** D184 located the explicit INT3 at RVA 0x2A1DC28 in the Chromium alternate desktop initialization failure branch. Exact sandbox result is pending. The native probe now emits sandbox_result at this site. Synthetic register capture passed.
+**Current checkpoint.** D185 confirms sandbox result 12 at the native breakpoint. Chromium could not create its alternate Windows window station. A device-free diagnostic host independently received Win32 access denied on the same class of operation. The exact security rule in the owner process is unverified. The verified launch command already matches the prior successful launch.
 
-**Next.** Obtain the sandbox_result from one owner-run native probe and map it to the Windows desktop startup failure. Cold playback remains open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
+**Next.** Owner saves work and tests the existing cold command after a fresh Windows sign-in. No further same-session diagnostics are required for D185. Cold playback remains open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
 
 ```text
-Запустил обновлённую нативную проверку D184. JSON: […]. Расшифруй sandbox_result и проверь, какой этап запуска Windows вернул ошибку.
+После нового входа в Windows я проверил холодный запуск обычным Jarvis с SessionLog. Окно […], звук […]. Проверь свежий лог по D185.
 ```
