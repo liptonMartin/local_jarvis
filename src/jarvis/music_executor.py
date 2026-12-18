@@ -57,7 +57,7 @@ def _invoke_adapter(
             stdout=subprocess.PIPE,
             stderr=progress,
             creationflags=subprocess.CREATE_NO_WINDOW,
-            env=windows_process_environment() | {"TEMP": str(scratch), "TMP": str(scratch)},
+            env=windows_process_environment() | {"JARVIS_ADAPTER_SCRATCH": str(scratch)},
         )
     except OSError:
         report("adapter_spawn")

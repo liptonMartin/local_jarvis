@@ -334,3 +334,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D167 | Accepted | Keep the 20 s request bound and record fixed cold-start milestones even when the adapter times out. | The owner saw no client window. The post-D166 log recorded default/unconfirmed and adapter_protocol at 20,024.9 ms. A subsequent read-only probe verified the handler and zero target processes or sessions. The old log did not distinguish process launch, renderer readiness or playback invocation. The next owner run must identify the last reached milestone. |
+
+### 2026-12-18 · Restore client launch environment
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D168 | Accepted | Scope writable TEMP and TMP to Add-Type compilation and restore the normal environment before starting Yandex Music. Observe an early exit of the initial process. | The owner saw no window. D167 logged cold_launch_requested and cold_process_started, with no renderer or Play milestone and a 20,023.2 ms timeout. Both target process and session counts were zero afterward. Restoring inherited TEMP removes a difference from the qualified executor launch. Read-only Inspect verified the handler and the focused executor suite passed 11 tests. The cause of the missing window remains unconfirmed pending owner evidence. |

@@ -28,11 +28,13 @@ function Wait-Poll {
     if ($script:expire) { $script:remaining = 0 }
     else { Start-Sleep -Milliseconds 550 }
 }
-function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
+function Start-Process($FilePath, $WorkingDirectory, $ArgumentList, [switch]$PassThru) {
     Assert-Equal $FilePath 'C:\Fixture\Client.exe'
     Assert-Equal $WorkingDirectory 'C:\Fixture'
     Assert-Equal ($ArgumentList -join ' ') '--enable-features=UiaProvider --force-renderer-accessibility=complete'
+    Assert-Equal $PassThru.IsPresent $true
     $script:launches++
+    return [pscustomobject]@{ HasExited = $false }
 }
 function Get-Document($path, [switch]$Restore) {
     if ($script:documentDelay -gt 0) {

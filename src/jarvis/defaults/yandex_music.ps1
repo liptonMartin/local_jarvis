@@ -68,8 +68,15 @@ function Get-Track($session) {
     }
 }
 
-function Get-Handler {
-    Add-Type -TypeDefinition @'
+function Initialize-HandlerType {
+    $originalTemp = $env:TEMP
+    $originalTmp = $env:TMP
+    try {
+        if ($env:JARVIS_ADAPTER_SCRATCH) {
+            $env:TEMP = $env:JARVIS_ADAPTER_SCRATCH
+            $env:TMP = $env:JARVIS_ADAPTER_SCRATCH
+        }
+        Add-Type -TypeDefinition @'
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
@@ -96,6 +103,15 @@ public static class JarvisMusicWindows {
     }
 }
 '@
+    } finally {
+        $env:TEMP = $originalTemp
+        $env:TMP = $originalTmp
+        Remove-Item Env:JARVIS_ADAPTER_SCRATCH -ErrorAction SilentlyContinue
+    }
+}
+
+function Get-Handler {
+    Initialize-HandlerType
     $key = Get-Item -LiteralPath "Registry::HKEY_CLASSES_ROOT\$scheme\shell\open\command"
     $declared = $key.GetValue('')
     $command = [JarvisMusicWindows]::Query(1)
@@ -277,7 +293,7 @@ function Invoke-Wave([switch]$Launch) {
         Assert-Time
         $script:dispatched = $true
         [Console]::Error.WriteLine('cold_launch_requested')
-        Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags
+        $launchedProcess = Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags -PassThru
         [Console]::Error.WriteLine('cold_process_started')
     } elseif ($null -eq (Open-WavePage)) {
         return 'unavailable'
@@ -288,6 +304,10 @@ function Invoke-Wave([switch]$Launch) {
     $readySince = 0
     $readyId = $null
     while ((Get-RemainingMs) -gt 0) {
+        if ($null -ne $launchedProcess -and $launchedProcess.HasExited) {
+            [Console]::Error.WriteLine('cold_process_exited')
+            $launchedProcess = $null
+        }
         $buttonId = $null
         try {
             $button = Get-WaveButton (Get-Document $clientPath -Restore)
