@@ -346,3 +346,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D169 | Accepted | Use one owner-run direct default action from a regular Windows Terminal as the next control, with the current worktree, interpreter and receipt path. | After D168 the normal launcher recorded cold_launch_requested, cold_process_started and cold_process_exited, with no renderer or Play milestone. The owner saw no window and the turn ended unconfirmed at 20,021.5 ms. The current executor control is needed to tell whether the failure reproduces independently of the voice entry point. Cold acceptance remains open. |
+
+### 2026-12-18 · Compare the qualified executor
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D170 | Accepted | Compare the historical D150 executor against the current direct executor failure before changing launch semantics. | In regular Windows Terminal the current executor returned adapter_protocol, cold_launch_requested, cold_process_started, cold_process_exited and unconfirmed. The owner saw no window. This reproduces the fault without the voice launcher. Prepared the historical 5b1cd16 sources under the ignored setup directory and verified the adapter blob and Python import offline. The historical live control remains open. |
