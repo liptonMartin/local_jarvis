@@ -412,3 +412,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D180 | Accepted | Add opt-in Electron fatal logging to the window-only probe. Return source basenames and line numbers from a temporary file. | Both D179 controls exited at 186 ms with 0x80000003 before a first window. The fault reproduces without the executor request, mutex, UI Automation or Play. The client exception site is still unknown. Electron documents file logging on Windows. The 11 focused tests and synthetic source extraction passed. One new window-only control can produce client-side evidence. |
+
+### 2026-12-18 · Observe native startup exceptions
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D181 | Accepted | Use an owner-operated Win32 exception-only probe of the verified closed client. | Electron fatal logging returned no source at the 188 ms breakpoint exit. NUL opened successfully in a synthetic process under both terminal and filtered environments. The native probe emits exception codes and module basenames without a memory dump or reading process contents. A synthetic executable reported the expected unhandled 0xE0434352 in KernelBase.dll. The native probe deliberately launches the client directly under a debugger, so its behavior may differ from the executor. |
