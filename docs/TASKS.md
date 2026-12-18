@@ -217,6 +217,7 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 - [x] Implement local Piper replies and the follow-up listening turn. Verify isolated and continuous wake offline.
 - [x] Extend local music intent routing and acknowledge commands before calling the qualified Windows executor. Verify routing and negative cases offline.
 - [x] Verify the two-turn music path with the normal launcher and the actual player (D163).
+- [x] Verify addressed pause through the normal voice path (D187).
 - [ ] **Exit:** Complete the [second-release acceptance cases](ROADMAP.md#second-release-acceptance) and record the measured latency and any open limitations.
 
 **Release candidate checkpoint · 2026-12-18.** D157–D160 record the new path, the warm Wave limitation, the worktree launcher and live evidence. The fake terminal smoke with an explicit log directory exited 0 and reported `devices=none provider=fake`. The actual player resumed, kept its selected item, skipped once and played Liked. Both executor windows ended Paused. A warmed isolated reply reached 469.8 ms. The ordinary app has yet to pass the attached voice-to-player scenario. Next unchecked item is the owner's logged test through the normal launcher. [Resume prompt](CHATS.md#chat-h--second-release-verification)
@@ -270,6 +271,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 **Window station checkpoint · 2026-12-18.** D185 confirms sandbox result 12. A device-free Windows probe separately returned access denied while creating a station. The current tested command already matches the successful cold launch executable, arguments and working directory. Next unchecked item is an owner-managed fresh Windows sign-in followed by the existing cold launch.
 
 **Playback and pause checkpoint · 2026-12-18.** D186 records cold Play, timeout at 20,034.3 ms, confirmed Next and Liked, and owner-reported audible playback from elevated PowerShell. Added addressed pause. Nineteen voice and eleven executor tests passed. Next unchecked items are live pause, standard-user cold startup and provider reachability.
+
+**Owner pause checkpoint · 2026-12-18.** D187 confirms two pause turns and attached default playback. Cold playback confirmation and a Liked retry timed out, while other ChatGPT turns produced speech. Next unchecked items are the exact attached question and consistent cold and Liked confirmation. Standard-user cold startup, explicit cross-queue Wave and live pause isolation with a competing player stay open.
 
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 

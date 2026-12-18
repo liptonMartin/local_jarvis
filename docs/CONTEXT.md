@@ -1,13 +1,13 @@
 # Current handoff · 2026-12-18
 
-**Release.** Second-release candidate in the existing `codex/yandex-music` worktree. The `v0.2.0` daily-use baseline is separate.
+**Release.** Second-release candidate in the existing codex/yandex-music worktree. The v0.2.0 daily-use baseline is separate.
 
-**Evidence.** Two-turn resume is live-verified (D163). Attached default routing and acknowledgement at 891.2 ms are verified, but attached playback is open (D165). On a closed client, the current adapter launches Yandex Music and the process exits after 181 ms with STATUS_BREAKPOINT. No window or session follows (D174). A current direct executor run also failed. The historical executor returned unavailable, while manual Start-Process with the same flags opened a window that the owner closed (D170–D172).
+**Verified.** D163 confirmed two-turn playback. D186 confirmed Next and Liked after launch in elevated PowerShell. D187 confirmed attached default playback in 5,129.1 ms with a 998.8 ms acknowledgement, and two local voice pauses in 558.6 and 569.8 ms. The owner heard the music stop. No ChatGPT request occurred in either successful pause turn.
 
-**Current checkpoint.** D186 records elevated cold Play and owner-reported playback. The cold action timed out at 20,034.3 ms. Next and Liked confirmed. Added local pause phrases including «отключи музыку». Nineteen voice and eleven executor tests passed. The old route sent the phrase to ChatGPT and logged offline without identifying the network stage.
+**Open.** Standard-user cold startup still lacks confirmation. Elevated cold startup reached Play but timed out at 20,025.6 ms. Liked passed earlier and timed out in the latest session. Other ChatGPT turns produced audible answers and one reported offline. The exact attached question, cross-queue My Wave and live pause isolation with a competing player remain open. Keep the release exit unchecked. [Acceptance](ROADMAP.md#second-release-acceptance)
 
-**Next.** Owner verifies pause on active playback and checks anonymous HTTPS reachability to api.openai.com and auth.openai.com if provider offline persists. Standard-user cold acceptance and attached question remain open. Stay in Chat H, Codex Harness, 6.2 Sol at Low for log review.
+**Next.** Stay in Chat H. Codex Harness, 6.2 Sol at Medium if available for cold and Liked confirmation diagnosis. Reuse the D187 log and existing offline evidence. This documentation checkpoint passed git diff --check.
 
 ```text
-Проверил «Джарвис, отключи музыку». Звук […], лог […]. При проверке HTTPS получил […]. Сверь и обнови приёмку.
+Продолжи приёмку второго релиза из D187 в worktree codex/yandex-music. Пауза, тёплое воспроизведение и Next подтверждены. Сначала офлайн разбери свежий лог по таймаутам холодного старта и избранного. Затем дай один короткий финальный прогон для ещё открытых сценариев, включая «Джарвис, почему небо голубое?». Live запущу сам с -SessionLog. Сверь журнал, укажи критерии, которые ещё открыты, обнови чекпойнт и сделай локальный коммит.
 ```

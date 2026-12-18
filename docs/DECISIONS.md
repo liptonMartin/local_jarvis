@@ -448,3 +448,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D186 | Accepted | Route complete pause phrases, including «отключи музыку», to the exact Yandex session and verify Paused. | The owner reported successful playback with elevated PowerShell. The log reached cold Play without confirmation within 20 s, and confirmed Next and Liked. The previous route sent the pause phrase to ChatGPT, which reported offline. The pause uses no provider. Live pause, standard-user cold startup and the specific provider failure remain open. |
+
+### 2026-12-18 · Accept owner-verified voice pause
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D187 | Accepted | Mark ordinary voice pause confirmed and keep the second-release exit open. | The owner heard the music stop. The session log reported paused twice, 558.6 and 569.8 ms from dispatch. Acknowledgements started at 961.5 and 811.4 ms, with no provider request in either successful pause turn. Attached default reported playing in 5,129.1 ms with acknowledgement at 998.8 ms. Cold default reached Play but timed out at 20,025.6 ms. Liked passed previously and timed out in this run. Separate ChatGPT turns played answers and one reported offline. The exact attached-question case, standard-user cold startup and cross-queue My Wave remain open. |
