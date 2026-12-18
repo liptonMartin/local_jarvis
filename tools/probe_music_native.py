@@ -106,18 +106,33 @@ def observe(command: list[str], cwd: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--setup-root", required=True, type=Path)
+    parser.add_argument("--inspect-only", action="store_true")
+    args = parser.parse_args()
     if sys.platform != "win32":
         parser.error("This probe requires Windows.")
     adapter = Path(__file__).resolve().parents[1] / "src/jarvis/defaults/yandex_music.ps1"
+    scratch = args.setup_root.resolve(strict=True) / ".jarvis-local/music/receipts/_adapter_tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
     inspection = subprocess.run(
         [str(_windows_powershell()), "-NoProfile", "-NonInteractive", "-File", str(adapter), "-Inspect"],
         capture_output=True, check=True, timeout=10,
+        env=windows_process_environment() | {"JARVIS_ADAPTER_SCRATCH": str(scratch)},
     )
     state = json.loads(inspection.stdout)
-    if state["status"] != "verified" or state["client_process_count"] or state["exact_session_count"]:
-        print(json.dumps({"status": "cold_preflight_failed"}))
-        return 1
+    cold_ready = (
+        state["status"] == "verified"
+        and state["client_process_count"] == 0
+        and state["exact_session_count"] == 0
+    )
+    if args.inspect_only or not cold_ready:
+        print(json.dumps({
+            "status": "cold_preflight_ready" if cold_ready else "cold_preflight_failed",
+            "handler_verified": state["handler_verified"],
+            "client_process_count": state["client_process_count"],
+            "exact_session_count": state["exact_session_count"],
+        }))
+        return 0 if cold_ready else 1
     executable = Path(os.environ["LOCALAPPDATA"]) / "Programs/YandexMusic/Яндекс Музыка.exe"
     result = observe([
         str(executable), "--enable-features=UiaProvider", "--force-renderer-accessibility=complete",

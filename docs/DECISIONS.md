@@ -418,3 +418,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D181 | Accepted | Use an owner-operated Win32 exception-only probe of the verified closed client. | Electron fatal logging returned no source at the 188 ms breakpoint exit. NUL opened successfully in a synthetic process under both terminal and filtered environments. The native probe emits exception codes and module basenames without a memory dump or reading process contents. A synthetic executable reported the expected unhandled 0xE0434352 in KernelBase.dll. The native probe deliberately launches the client directly under a debugger, so its behavior may differ from the executor. |
+
+### 2026-12-18 · Reuse compiler scratch in the native probe
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D182 | Accepted | Reuse the configured setup's compiler scratch for native probe inspection and report the handler and cold-state checks separately. | The owner's first native probe stopped before launch. A read-only comparison reproduced handler verification failure with inherited TEMP and verified the build with writable scratch and zero target processes and sessions. The corrected --inspect-only path reported cold_preflight_ready. The native client exception is still unobserved. |

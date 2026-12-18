@@ -261,6 +261,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Native exception checkpoint · 2026-12-18.** D181 records the 188 ms exit with no Electron fatal source. Verified NUL access and native exception-code and module capture on synthetic processes. Next unchecked item is the owner-run native probe with a closed client.
 
+**Native preflight checkpoint · 2026-12-18.** D182 fixes compiler scratch for the native tool. The corrected --inspect-only command passed with zero target processes and sessions. The initial owner invocation stopped before client startup. Next unchecked item is the corrected native launch control.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

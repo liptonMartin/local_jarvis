@@ -6,8 +6,8 @@
 
 **Current checkpoint.** D181 records 0x80000003 after 188 ms with no Electron fatal source. NUL access passed in both synthetic environments. The new Win32 probe captured the expected unhandled exception and module on an offline fixture. It uses a direct debug launch and does not collect a dump.
 
-**Next.** Owner runs the native probe once from regular PowerShell with the client completely closed. Compare its exit and reported exception module with the previous failing control. Cold playback remains open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
+**Next.** D182 fixed the native probe preflight after an early failure. --inspect-only reported cold_preflight_ready using the configured setup scratch. Owner runs the corrected command once. Cold playback remains open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
 
 ```text
-Запустил нативную проверку D181. Вот итоговый JSON: […]. Сопоставь результат с выходом 0x80000003 в штатном исполнителе.
+Запустил исправленную нативную проверку D182. Вот JSON: […]. Сопоставь результат с 0x80000003 в штатном исполнителе.
 ```
