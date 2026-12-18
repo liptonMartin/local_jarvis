@@ -39,7 +39,7 @@ class MusicProtocolTests(unittest.TestCase):
         self.assertEqual(decode_request(self.payload), (self.request_id, MusicAction.NEXT, self.deadline))
         malformed = [
             encode_message(self.fields | {"uri": "fixture://example"}),
-            encode_message(self.fields | {"action": "pause"}),
+            encode_message(self.fields | {"action": "stop"}),
             encode_message(self.fields | {"request_id": "../fixture"}),
             encode_message(self.fields | {"deadline_ms": True}),
             self.payload[:-2] + b',"action":"next"}\n',
@@ -53,7 +53,7 @@ class MusicProtocolTests(unittest.TestCase):
                 decode_request(payload)
 
     def test_wave_and_resume_round_trip(self):
-        for action in (MusicAction.WAVE, MusicAction.RESUME):
+        for action in (MusicAction.WAVE, MusicAction.RESUME, MusicAction.PAUSE):
             with self.subTest(action=action):
                 payload = encode_message(self.fields | {"action": action})
                 self.assertEqual(decode_request(payload), (self.request_id, action, self.deadline))

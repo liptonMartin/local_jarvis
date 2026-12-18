@@ -269,6 +269,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Window station checkpoint · 2026-12-18.** D185 confirms sandbox result 12. A device-free Windows probe separately returned access denied while creating a station. The current tested command already matches the successful cold launch executable, arguments and working directory. Next unchecked item is an owner-managed fresh Windows sign-in followed by the existing cold launch.
 
+**Playback and pause checkpoint · 2026-12-18.** D186 records cold Play, timeout at 20,034.3 ms, confirmed Next and Liked, and owner-reported audible playback from elevated PowerShell. Added addressed pause. Nineteen voice and eleven executor tests passed. Next unchecked items are live pause, standard-user cold startup and provider reachability.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

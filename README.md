@@ -112,6 +112,7 @@ The Windows ChatGPT voice mode accepts each of these complete local commands aft
 | «Джарвис, включи музыку» or «Джарвис, запусти музыку» | Keep active playback, resume the paused item, or start My Wave from a closed client on the verified build. |
 | «Джарвис, включи избранное» or «Джарвис, запусти избранное» | Open and play «Мне нравится» in the accessible desktop client. |
 | «Джарвис, следующий» or «Джарвис, включи следующий трек» | Advance the playing Yandex Music session once. |
+| «Джарвис, отключи музыку» or «Джарвис, пауза» | Pause the exact Yandex Music session. |
 
 Music is the success feedback. Jarvis speaks a local error if the action is unavailable or cannot be confirmed. These commands bypass inference and normal dialogue history. Say the wake word again for the next command. Escape cancels a pending request. An action Windows already accepted may still complete.
 

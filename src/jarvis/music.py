@@ -19,10 +19,12 @@ class MusicAction(StrEnum):
     RESUME = "resume"
     LIKED = "liked"
     NEXT = "next"
+    PAUSE = "pause"
 
 
 class MusicStatus(StrEnum):
     PLAYING = "playing"
+    PAUSED = "paused"
     ALREADY_PLAYING = "already_playing"
     UNAVAILABLE = "unavailable"
     UNCONFIRMED = "unconfirmed"

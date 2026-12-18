@@ -442,3 +442,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D185 | Accepted | Keep the already qualified launch command and test it from a fresh Windows sign-in session before changing startup again. | The owner captured Chromium sandbox result 12 at RVA 0x2A1DC28, confirmed as SBOX_ERROR_CANNOT_CREATE_WINSTATION. A separate device-free CreateWindowStationW probe in the diagnostic host returned Windows ERROR_ACCESS_DENIED with both the inherited station descriptor and default attributes. The host reported WinSta0 with no basic job UI restriction flags. This is separate corroboration and does not establish the exact security rule in the owner's process. Windows derives the unnamed station identity from the logon session. A new sign-in can test session dependence without changing policies or sandbox configuration. Cold playback stays open. [Chromium result codes](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/sandbox/win/src/sandbox_types.h) · [Windows window station API](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-createwindowstationw) |
+
+### 2026-12-18 · Addressed voice pause
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D186 | Accepted | Route complete pause phrases, including «отключи музыку», to the exact Yandex session and verify Paused. | The owner reported successful playback with elevated PowerShell. The log reached cold Play without confirmation within 20 s, and confirmed Next and Liked. The previous route sent the pause phrase to ChatGPT, which reported offline. The pause uses no provider. Live pause, standard-user cold startup and the specific provider failure remain open. |

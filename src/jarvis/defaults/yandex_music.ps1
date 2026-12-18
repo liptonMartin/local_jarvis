@@ -510,6 +510,26 @@ function Invoke-Request($action) {
         $launchProbe.status = 'ineligible_probe'
         return 'unavailable'
     }
+    if ($action -eq 'pause') {
+        if ($null -eq $session) { return 'unavailable' }
+        $info = $session.GetPlaybackInfo()
+        if ($info.PlaybackStatus -eq 'Paused') { return 'paused' }
+        if ($info.PlaybackStatus -ne 'Playing' -or !$info.Controls.IsPauseEnabled) {
+            return 'unavailable'
+        }
+        Assert-Time
+        $script:dispatched = $true
+        if (!(Wait-WinRT ($session.TryPauseAsync()) ([bool]))) { return 'unconfirmed' }
+        while ((Get-RemainingMs) -gt 0) {
+            $current = Get-Session
+            if ($null -ne $current -and $current.GetPlaybackInfo().PlaybackStatus -eq 'Paused') {
+                return 'paused'
+            }
+            Wait-Poll
+        }
+        return 'unconfirmed'
+    }
+
     if ($action -eq 'next') {
         if (!(Test-Playing $session) -or !$session.GetPlaybackInfo().Controls.IsNextEnabled) { return 'unavailable' }
         $priorTrack = Get-Track $session
@@ -622,7 +642,7 @@ try {
             $deadlineValue = $parsed['deadline_ms']
             if ($parsed.Count -eq 3 -and @($fields).Count -eq 3 -and
                 (($fields | Sort-Object) -join ',') -ceq 'action,deadline_ms,request_id' -and
-                $parsed['action'] -is [string] -and $parsed['action'] -cin @('default', 'wave', 'resume', 'liked', 'next') -and
+                $parsed['action'] -is [string] -and $parsed['action'] -cin @('default', 'wave', 'resume', 'liked', 'next', 'pause') -and
                 ($deadlineValue -is [long] -or $deadlineValue -is [int])) {
                 $deadline = [long]$deadlineValue
                 $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()

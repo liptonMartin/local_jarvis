@@ -91,7 +91,7 @@ $session = [pscustomobject]@{ Status = 'Playing' }
 $session | Add-Member ScriptMethod GetPlaybackInfo {
     return [pscustomobject]@{
         PlaybackStatus = $this.Status
-        Controls = [pscustomobject]@{ IsPlayEnabled = $script:resumeEnabled }
+        Controls = [pscustomobject]@{ IsPlayEnabled = $script:resumeEnabled; IsPauseEnabled = $script:pauseEnabled }
     }
 }
 $expire = $true
@@ -275,3 +275,22 @@ $session = $fixtureSession
 Assert-Equal (Invoke-Request 'default') 'unavailable'
 Assert-Equal $launchProbe.status 'ineligible_probe'
 Assert-Equal $invocations $beforeProbeInvocations
+
+$ProbeExecutorPath = $false
+$pauseCalls = 0
+$pauseEnabled = $true
+$fixtureSession | Add-Member ScriptMethod TryPauseAsync {
+    $script:pauseCalls++
+    $this.Status = 'Paused'
+    return $true
+}
+$session = $null
+Assert-Equal (Invoke-Request 'pause') 'unavailable'
+$session = $fixtureSession
+$session.Status = 'Playing'
+$pauseEnabled = $false
+Assert-Equal (Invoke-Request 'pause') 'unavailable'
+$pauseEnabled = $true
+Assert-Equal (Invoke-Request 'pause') 'paused'
+Assert-Equal (Invoke-Request 'pause') 'paused'
+Assert-Equal $pauseCalls 1

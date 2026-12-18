@@ -64,6 +64,9 @@ MUSIC_COMMANDS = {
         "включи избранное", "поставь избранное", "включи мне нравится",
         "включи плейлист мне нравится", "запусти избранное",
     ),
+    MusicAction.PAUSE: (
+        "пауза", "поставь на паузу", "поставь музыку на паузу", "выключи музыку", "отключи музыку",
+    ),
     MusicAction.NEXT: (
         "следующий", "следующий трек", "следующая песня", "переключи",
         "переключи трек", "переключи на следующий трек", "включи следующий трек",
@@ -75,6 +78,7 @@ MUSIC_ACKNOWLEDGEMENTS = {
     MusicAction.RESUME: "Продолжаю",
     MusicAction.LIKED: "Включаю избранное",
     MusicAction.NEXT: "Переключаю",
+    MusicAction.PAUSE: "Ставлю на паузу",
 }
 MUSIC_PHRASES = {
     phrase: action for action, phrases in MUSIC_COMMANDS.items() for phrase in phrases
