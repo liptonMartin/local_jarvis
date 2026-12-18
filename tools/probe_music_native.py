@@ -50,6 +50,24 @@ class MemoryRegion(ctypes.Structure):
     ]
 
 
+def exception_eax(kernel, tid: int) -> int | None:
+    # Windows x64 CONTEXT is 16-byte aligned. Only ContextFlags and Rax are used.
+    context_flags_offset = 48
+    rax_offset = 120
+    raw = ctypes.create_string_buffer(1232 + 15)
+    address = (ctypes.addressof(raw) + 15) & ~15
+    win.DWORD.from_address(address + context_flags_offset).value = 0x00100002  # CONTEXT_INTEGER
+    thread = kernel.OpenThread(0x0008, False, tid)  # THREAD_GET_CONTEXT
+    if not thread:
+        return None
+    try:
+        if kernel.GetThreadContext(thread, address):
+            return win.DWORD.from_address(address + rax_offset).value
+    finally:
+        kernel.CloseHandle(thread)
+    return None
+
+
 def observe(command: list[str], cwd: Path) -> dict:
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     mapped_name = ctypes.WinDLL("psapi", use_last_error=True).GetMappedFileNameW
@@ -59,6 +77,9 @@ def observe(command: list[str], cwd: Path) -> dict:
         win.HANDLE, ctypes.c_void_p, ctypes.POINTER(MemoryRegion), ctypes.c_size_t,
     ]
     kernel.VirtualQueryEx.restype = ctypes.c_size_t
+    kernel.OpenThread.argtypes = [win.DWORD, win.BOOL, win.DWORD]
+    kernel.OpenThread.restype = win.HANDLE
+    kernel.GetThreadContext.argtypes = [win.HANDLE, ctypes.c_void_p]
     kernel.CloseHandle.argtypes = [win.HANDLE]
     kernel.WaitForDebugEvent.argtypes = [ctypes.POINTER(DebugEvent), win.DWORD]
     kernel.ContinueDebugEvent.argtypes = [win.DWORD, win.DWORD, win.DWORD]
@@ -107,9 +128,11 @@ def observe(command: list[str], cwd: Path) -> dict:
                             rva = None
                             if found and address and region.allocation_base:
                                 rva = f"0x{address - region.allocation_base:X}"
-                            result["exceptions"].append({
-                                "code": f"0x{code:08X}", "module": Path(name.value).name or None, "rva": rva,
-                            })
+                            fault = {"code": f"0x{code:08X}", "module": Path(name.value).name or None, "rva": rva}
+                            if code == EXCEPTION_BREAKPOINT and rva == "0x2A1DC28" and fault["module"] == Path(command[0]).name:
+                                # This build branches to INT3 on a nonzero sandbox result in EAX.
+                                fault["sandbox_result"] = exception_eax(kernel, event.tid)
+                            result["exceptions"].append(fault)
                 if event.kind == 5:
                     result.update(status="process_exited", exit_code=f"0x{event.info.exit_code:08X}")
             finally:

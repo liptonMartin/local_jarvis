@@ -430,3 +430,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D183 | Accepted | Report the relative address of the unhandled exception in its mapped image and use it for offline analysis of the installed executable. | The corrected native probe reproduced 0x80000003 in Yandex Music.exe itself with exit code 0x80000003. This reproduces the fault from Python without normal PowerShell dispatch or UI Automation. The exception module alone cannot identify its trigger. The offline synthetic fixture reported a valid KernelBase.dll RVA. No memory contents are read by the probe. |
+
+### 2026-12-18 · Locate the Chromium desktop initialization failure
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D184 | Accepted | Capture the sandbox result in EAX at the known breakpoint of the verified build. Keep Chromium sandbox settings intact. | Offline disassembly located INT3 and UD2 at RVA 0x2A1DC28 and the following byte. This branch tests the return from the broker virtual call with desktop selector 2 and skips the call when the no-sandbox switch is present. The sequence matches Chromium Sandbox::Initialize and its CreateAlternateDesktop check. The exact nonzero result remains unknown. A synthetic fixture verified register capture. [Chromium sandbox initialization](https://chromium.googlesource.com/chromium/src/+/main/sandbox/policy/sandbox.cc) |
