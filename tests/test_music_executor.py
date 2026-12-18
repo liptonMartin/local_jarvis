@@ -73,7 +73,7 @@ class MusicProtocolTests(unittest.TestCase):
             first = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             second = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             self.assertEqual((first, second), (MusicStatus.PLAYING, MusicStatus.UNCONFIRMED))
-            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel, ANY)
+            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel, ANY, scratch=Path(temporary) / "receipts" / "_adapter_tmp")
 
     def test_explicit_receipt_path_and_diagnostic(self):
         diagnostics = []
@@ -97,7 +97,8 @@ class MusicProtocolTests(unittest.TestCase):
             self.assertEqual((first, second), (MusicStatus.PLAYING, MusicStatus.UNAVAILABLE))
             self.assertEqual(diagnostics, ["receipt_unavailable"])
             default_dir.assert_not_called()
-            adapter.assert_called_once()
+            self.assertEqual(adapter.call_args.kwargs["scratch"], receipts / "_adapter_tmp")
+            self.assertTrue((receipts / "_adapter_tmp").is_dir())
 
     def test_expired_far_future_and_cancelled_requests_never_reserve_or_dispatch(self):
         with (

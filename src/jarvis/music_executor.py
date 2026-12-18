@@ -38,7 +38,7 @@ def _receipt_directory() -> Path:
 
 def _invoke_adapter(
     payload: bytes, request_id: str, deadline_ms: int, cancelled: Event,
-    report: Callable[[str], None],
+    report: Callable[[str], None], *, scratch: Path,
 ) -> MusicStatus:
     try:
         powershell = _windows_powershell()
@@ -55,7 +55,7 @@ def _invoke_adapter(
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW,
-            env=windows_process_environment(),
+            env=windows_process_environment() | {"TEMP": str(scratch), "TMP": str(scratch)},
         )
     except OSError:
         report("adapter_spawn")
@@ -117,7 +117,14 @@ def handle_request(
     except OSError:
         report("receipt_unavailable")
         return MusicStatus.UNAVAILABLE
-    return _invoke_adapter(payload, request_id, deadline_ms, cancelled, report)
+    # Windows PowerShell Add-Type needs writable compiler scratch space.
+    scratch = directory / "_adapter_tmp"
+    try:
+        scratch.mkdir(exist_ok=True)
+    except OSError:
+        report("adapter_precondition")
+        return MusicStatus.UNAVAILABLE
+    return _invoke_adapter(payload, request_id, deadline_ms, cancelled, report, scratch=scratch)
 
 
 def _watch_input(stdin: BinaryIO, cancelled: Event) -> None:

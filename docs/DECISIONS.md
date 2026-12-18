@@ -322,3 +322,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D165 | Accepted | Keep the distinct Wave, Liked and Next intents and add short or explicit aliases. Wait up to four seconds for the existing renderer document before locating Wave or Liked controls, within the request deadline. | The owner heard failure with the client closed or freshly opened and successful playback after selecting and pausing a track. The opted-in log records one attached default dispatch returning unavailable with acknowledgement at 891.2 ms, then a separate successful two-turn resume in 1,665.8 ms, with no provider requests. Read-only inspection found the supported build and a paused target session but no renderer document. The wait addresses startup timing. The missing document can also persist in a client started without renderer flags. The owner's next run must qualify cold start and subsequent controls. |
+
+### 2026-12-18 · PowerShell compiler scratch
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D166 | Accepted | Set TEMP and TMP for the music adapter to a scratch directory under its writable receipt directory. | The owner reported no cold launch. The log recorded default, Wave and Liked returning unavailable in 324–374 ms. A read-only process probe reproduced Windows PowerShell Add-Type failing with access denied in the inherited TEMP. With writable TEMP and TMP, the same Inspect command verified the supported build, zero Yandex processes and zero target sessions. Warm resume can bypass this handler check. The broker suite passed 10 tests. Cold playback through voice remains open. |
