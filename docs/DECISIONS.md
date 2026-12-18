@@ -316,3 +316,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequence |
 | --- | --- | --- | --- |
 | D164 | Accepted | Hand live testing to the owner. Codex owns the handoff, offline checks, analysis of opted-in local logs and the release record. Keep D45 for any Codex-initiated use of a microphone or audible output. This updates D84's testing ownership and D108's default effort. | The owner can exercise real use more thoroughly and report audible results directly. Codex spends less time and allowance by checking the core scenarios and changed risks offline, reusing existing evidence, and choosing the lightest capable model or bounded Low-effort subagent. Release criteria stay in force and live checks remain open pending evidence. |
+
+### 2026-12-18 · Attached commands and client readiness
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D165 | Accepted | Keep the distinct Wave, Liked and Next intents and add short or explicit aliases. Wait up to four seconds for the existing renderer document before locating Wave or Liked controls, within the request deadline. | The owner heard failure with the client closed or freshly opened and successful playback after selecting and pausing a track. The opted-in log records one attached default dispatch returning unavailable with acknowledgement at 891.2 ms, then a separate successful two-turn resume in 1,665.8 ms, with no provider requests. Read-only inspection found the supported build and a paused target session but no renderer document. The wait addresses startup timing. The missing document can also persist in a client started without renderer flags. The owner's next run must qualify cold start and subsequent controls. |

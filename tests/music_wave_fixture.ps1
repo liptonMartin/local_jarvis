@@ -35,6 +35,10 @@ function Start-Process($FilePath, $WorkingDirectory, $ArgumentList) {
     $script:launches++
 }
 function Get-Document($path, [switch]$Restore) {
+    if ($script:documentDelay -gt 0) {
+        $script:documentDelay--
+        return
+    }
     if (!$script:noDocument) { return 'fixture document' }
 }
 
@@ -132,6 +136,10 @@ $noDocument = $true
 Assert-Equal (Invoke-Request 'default') 'unavailable'
 Assert-Equal $launches 0
 $noDocument = $false
+$expire = $false
+$remaining = 20000
+$documentDelay = 1
+Assert-Equal (Wait-ClientDocument) 'fixture document'
 
 $running = $false
 $expire = $true

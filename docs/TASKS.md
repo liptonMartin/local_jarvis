@@ -227,6 +227,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Owner retest · 2026-12-18.** D163 confirms actual playback with `MUSIC_ACTION action=default status=playing`, 811.5 ms to the acknowledgement and 1,698.6 ms from dispatch to confirmation. The owner heard the music. The log records separate wake and command turns. Next unchecked live item is the combined voice command. The overall release exit stays open.
 
+**Attached retest and readiness checkpoint · 2026-12-18.** D165 confirms attached default recognition, a 891.2 ms acknowledgement and one unavailable result. The successful two-turn resume took 1,665.8 ms from dispatch. No provider request occurred in the session. Added voice aliases and bounded renderer readiness. The focused test_voice.py suite passed 19 tests, the no-device music_wave_fixture.ps1 passed, and git diff --check passed. The next unchecked items are owner-run cold Wave, Next and Liked through the launcher, then the attached question. The release exit remains open.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

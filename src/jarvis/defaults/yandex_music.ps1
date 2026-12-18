@@ -235,8 +235,18 @@ function Test-CurrentWave($document) {
     return ($context.Count -eq 1 -and $context[0].Current.Name -ceq $waveSelectedLabel)
 }
 
+function Wait-ClientDocument {
+    $startup = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $document = Get-Document $clientPath -Restore
+        if ($null -ne $document) { return $document }
+        if ((Get-RemainingMs) -le 0) { return }
+        Wait-Poll
+    } while ($startup.ElapsedMilliseconds -lt 4000)
+}
+
 function Open-WavePage {
-    $document = Get-Document $clientPath -Restore
+    $document = Wait-ClientDocument
     if ($null -eq $document) { return }
     if ($null -ne (Get-WaveButton $document)) { return $document }
     $homeLinks = @(Find-Visible $document ([System.Windows.Automation.ControlType]::Hyperlink) $homeName)
@@ -305,7 +315,7 @@ function Invoke-Wave([switch]$Launch) {
 
 function Invoke-Liked {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    $document = Get-Document $clientPath -Restore
+    $document = Wait-ClientDocument
     if ($null -eq $document) { return 'unavailable' }
     $button = Get-LikedHeader $document
     if ($null -eq $button) {
