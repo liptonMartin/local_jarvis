@@ -276,7 +276,9 @@ function Invoke-Wave([switch]$Launch) {
     if ($Launch) {
         Assert-Time
         $script:dispatched = $true
+        [Console]::Error.WriteLine('cold_launch_requested')
         Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags
+        [Console]::Error.WriteLine('cold_process_started')
     } elseif ($null -eq (Open-WavePage)) {
         return 'unavailable'
     }
@@ -306,7 +308,9 @@ function Invoke-Wave([switch]$Launch) {
         Wait-Poll
     }
     Assert-Time
+    if ($Launch) { [Console]::Error.WriteLine('cold_renderer_ready') }
     Invoke-Control $button -Playback
+    if ($Launch) { [Console]::Error.WriteLine('cold_play_invoked') }
     if (Wait-Playback -stableMs 1000 -GetPlaybackControl { Get-WaveButton (Get-Document $clientPath) }) {
         return 'playing'
     }

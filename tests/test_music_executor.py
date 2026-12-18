@@ -73,7 +73,7 @@ class MusicProtocolTests(unittest.TestCase):
             first = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             second = music_executor.handle_request(self.payload, self.request_id, self.deadline, cancel)
             self.assertEqual((first, second), (MusicStatus.PLAYING, MusicStatus.UNCONFIRMED))
-            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel, ANY, scratch=Path(temporary) / "receipts" / "_adapter_tmp")
+            adapter.assert_called_once_with(self.payload, self.request_id, self.deadline, cancel, ANY, scratch=Path(temporary) / "receipts" / "_adapter_tmp", progress=ANY)
 
     def test_explicit_receipt_path_and_diagnostic(self):
         diagnostics = []
@@ -99,6 +99,24 @@ class MusicProtocolTests(unittest.TestCase):
             default_dir.assert_not_called()
             self.assertEqual(adapter.call_args.kwargs["scratch"], receipts / "_adapter_tmp")
             self.assertTrue((receipts / "_adapter_tmp").is_dir())
+
+    def test_cold_start_reports_only_known_markers_after_timeout(self):
+        def timeout(*args, progress, **kwargs):
+            progress.write(b"unexpected error\r\ncold_launch_requested\r\n")
+            return MusicStatus.UNCONFIRMED
+
+        diagnostics = []
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(music_executor.sys, "platform", "win32"),
+            patch.object(music_executor, "_invoke_adapter", side_effect=timeout),
+        ):
+            status = music_executor.handle_request(
+                self.payload, self.request_id, self.deadline, Event(),
+                receipt_dir=Path(temporary), report=diagnostics.append,
+            )
+        self.assertEqual(status, MusicStatus.UNCONFIRMED)
+        self.assertEqual(diagnostics, ["cold_launch_requested"])
 
     def test_expired_far_future_and_cancelled_requests_never_reserve_or_dispatch(self):
         with (

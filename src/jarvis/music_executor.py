@@ -5,12 +5,14 @@ import ctypes
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from threading import Event, Thread
 from typing import BinaryIO, Callable
 
 from .music import (
+    COLD_START_MARKERS,
     MAX_HORIZON_MS,
     MAX_LINE_BYTES,
     MusicStatus,
@@ -38,7 +40,7 @@ def _receipt_directory() -> Path:
 
 def _invoke_adapter(
     payload: bytes, request_id: str, deadline_ms: int, cancelled: Event,
-    report: Callable[[str], None], *, scratch: Path,
+    report: Callable[[str], None], *, scratch: Path, progress: BinaryIO,
 ) -> MusicStatus:
     try:
         powershell = _windows_powershell()
@@ -53,7 +55,7 @@ def _invoke_adapter(
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=progress,
             creationflags=subprocess.CREATE_NO_WINDOW,
             env=windows_process_environment() | {"TEMP": str(scratch), "TMP": str(scratch)},
         )
@@ -124,7 +126,21 @@ def handle_request(
     except OSError:
         report("adapter_precondition")
         return MusicStatus.UNAVAILABLE
-    return _invoke_adapter(payload, request_id, deadline_ms, cancelled, report, scratch=scratch)
+    try:
+        progress = tempfile.TemporaryFile(dir=scratch)
+    except OSError:
+        report("adapter_precondition")
+        return MusicStatus.UNAVAILABLE
+    with progress:
+        status = _invoke_adapter(
+            payload, request_id, deadline_ms, cancelled, report,
+            scratch=scratch, progress=progress,
+        )
+        progress.seek(0)
+        for line in progress.read(4096).decode("ascii", errors="replace").splitlines():
+            if line in COLD_START_MARKERS:
+                report(line)
+    return status
 
 
 def _watch_input(stdin: BinaryIO, cancelled: Event) -> None:

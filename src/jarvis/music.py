@@ -37,7 +37,12 @@ WINDOWS_PROCESS_ENV = frozenset({
     "USERDOMAIN", "USERNAME", "USERPROFILE", "WINDIR",
 })
 
-BROKER_DIAGNOSTICS = frozenset({
+COLD_START_MARKERS = frozenset({
+    "cold_launch_requested", "cold_process_started",
+    "cold_renderer_ready", "cold_play_invoked",
+})
+
+BROKER_DIAGNOSTICS = COLD_START_MARKERS | frozenset({
     "request_ineligible", "receipt_unavailable", "duplicate_request",
     "adapter_precondition", "adapter_spawn", "adapter_protocol", "player_unavailable",
 })

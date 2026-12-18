@@ -328,3 +328,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D166 | Accepted | Set TEMP and TMP for the music adapter to a scratch directory under its writable receipt directory. | The owner reported no cold launch. The log recorded default, Wave and Liked returning unavailable in 324–374 ms. A read-only process probe reproduced Windows PowerShell Add-Type failing with access denied in the inherited TEMP. With writable TEMP and TMP, the same Inspect command verified the supported build, zero Yandex processes and zero target sessions. Warm resume can bypass this handler check. The broker suite passed 10 tests. Cold playback through voice remains open. |
+
+### 2026-12-18 · Cold start timeout markers
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D167 | Accepted | Keep the 20 s request bound and record fixed cold-start milestones even when the adapter times out. | The owner saw no client window. The post-D166 log recorded default/unconfirmed and adapter_protocol at 20,024.9 ms. A subsequent read-only probe verified the handler and zero target processes or sessions. The old log did not distinguish process launch, renderer readiness or playback invocation. The next owner run must identify the last reached milestone. |

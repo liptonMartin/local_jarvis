@@ -231,6 +231,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Cold startup diagnosis · 2026-12-18.** D166 reproduced the handler check failure in a read-only Python child process. Redirecting TEMP and TMP to a writable path verified the handler and zero running target processes or sessions. The focused test_music_executor.py suite passed 10 tests. Next unchecked item is one owner-run cold voice command with the normal launcher.
 
+**Cold timeout checkpoint · 2026-12-18.** D167 records default/unconfirmed at 20,024.9 ms and no client window. Added fixed cold-start milestones. The focused test_music_executor.py suite passed 11 tests including the no-device PowerShell fixture. Next unchecked item is a single owner-run cold voice command with milestone logging.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)
