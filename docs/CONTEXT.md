@@ -1,13 +1,11 @@
 # Current handoff · 2026-12-18
 
-**Release.** Second-release candidate in the existing codex/yandex-music worktree. The v0.2.0 daily-use baseline is separate.
+**Active checkout.** Existing codex/yandex-music worktree. D187 confirms ordinary pause, warm attached default and Next. The second release exit remains open.
 
-**Verified.** D163 confirmed two-turn playback. D186 confirmed Next and Liked after launch in elevated PowerShell. D187 confirmed attached default playback in 5,129.1 ms with a 998.8 ms acknowledgement, and two local voice pauses in 558.6 and 569.8 ms. The owner heard the music stop. No ChatGPT request occurred in either successful pause turn.
+**D188.** Read both saved console logs. Cold Play became ready at 12.598 and 14.819 s, then playback confirmation hit the 20 s request deadline. Liked passed at 8.797 s in D186 and timed out at 20.017 s in D187. Default, Wave and Liked now have 30 s. Targeted offline checks passed with the setup Python using unittest discovery for test_music_executor.py and test_voice.py.
 
-**Open.** Standard-user cold startup still lacks confirmation. Elevated cold startup reached Play but timed out at 20,025.6 ms. Liked passed earlier and timed out in the latest session. Other ChatGPT turns produced audible answers and one reported offline. The exact attached question, cross-queue My Wave and live pause isolation with a competing player remain open. Keep the release exit unchecked. [Acceptance](ROADMAP.md#second-release-acceptance)
-
-**Next.** Stay in Chat H. Codex Harness, 6.2 Sol at Medium if available for cold and Liked confirmation diagnosis. Reuse the D187 log and existing offline evidence. This documentation checkpoint passed git diff --check.
+**Next.** Stay in Chat H, Codex Harness 6.2 Sol at Low if available. Await the owner-run standard-user session log. Cold start, Liked, exact attached question, competing-player pause isolation and cross-queue Wave remain open. [Acceptance](ROADMAP.md#second-release-acceptance)
 
 ```text
-Продолжи приёмку второго релиза из D187 в worktree codex/yandex-music. Пауза, тёплое воспроизведение и Next подтверждены. Сначала офлайн разбери свежий лог по таймаутам холодного старта и избранного. Затем дай один короткий финальный прогон для ещё открытых сценариев, включая «Джарвис, почему небо голубое?». Live запущу сам с -SessionLog. Сверь журнал, укажи критерии, которые ещё открыты, обнови чекпойнт и сделай локальный коммит.
+Продолжи приёмку второго релиза с D188 в существующем worktree codex/yandex-music. Сверь мой отчёт с новым -SessionLog по холодному старту, «Избранному» и вопросу «Джарвис, почему небо голубое?». Обнови критерии и сделай локальный коммит.
 ```

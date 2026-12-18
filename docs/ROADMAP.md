@@ -71,3 +71,4 @@ S11 provides the qualified Windows music executor (D150). The owner confirmed th
 - The normal launcher and real player passed the two-turn case. The owner heard music, with a 441.0 ms greeting, 811.5 ms acknowledgement and 1,698.6 ms executor confirmation after dispatch (D163). D165 confirms attached default routing and acknowledgement at 891.2 ms. That initial attached command returned unavailable. D187 later confirmed attached default playback in 5,129.1 ms with a 998.8 ms acknowledgement. The exact attached question remains open.
 
 - D187 confirms owner-heard voice pause and two Paused results at 558.6 and 569.8 ms. Cold playback confirmation still exceeded the 20 s deadline in the elevated run. Liked passed in D186 and timed out in D187. Pause isolation with a competing player remains open.
+D188 raises the Default, Wave and Liked request budget to 30 s. Cold startup and Liked require an owner-run confirmation with the new budget.

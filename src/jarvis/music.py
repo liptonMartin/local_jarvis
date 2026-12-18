@@ -120,7 +120,10 @@ async def execute_music(action: MusicAction, *, receipt_dir: Path | None = None,
     from .music_executor import handle_request
 
     request_id = uuid4().hex
-    deadline = now_ms() + REQUEST_TIMEOUT_MS
+    timeout_ms = REQUEST_TIMEOUT_MS
+    if action in {MusicAction.DEFAULT, MusicAction.WAVE, MusicAction.LIKED}:
+        timeout_ms = MAX_HORIZON_MS
+    deadline = now_ms() + timeout_ms
     request = encode_message({"request_id": request_id, "action": action, "deadline_ms": deadline})
     cancelled = Event()
     diagnostics: list[str] = []

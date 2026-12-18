@@ -291,3 +291,5 @@ Chat J · accepted MVP and S11 · M4, M7
 
 - [ ] Keep quick replies on the approved direct ChatGPT plan route (D87). Route local actions, for example music, through a bounded agent call or an MCP bridge. Keep tools out of the plain quick-reply request; never execute model-produced shell strings.
 - [ ] **Exit:** One verified local action through the routed path, with failure handling, timeout and cancellation; plain quick replies receive no tool access.
+
+**D188 checkpoint.** The targeted music executor and voice suites passed offline. Next, run the logged standard-user cold start, Liked and exact attached question. Observe pause isolation only with a competing player prepared. Keep the release exit and cross-queue Wave open.

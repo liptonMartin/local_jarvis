@@ -454,3 +454,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D187 | Accepted | Mark ordinary voice pause confirmed and keep the second-release exit open. | The owner heard the music stop. The session log reported paused twice, 558.6 and 569.8 ms from dispatch. Acknowledgements started at 961.5 and 811.4 ms, with no provider request in either successful pause turn. Attached default reported playing in 5,129.1 ms with acknowledgement at 998.8 ms. Cold default reached Play but timed out at 20,025.6 ms. Liked passed previously and timed out in this run. Separate ChatGPT turns played answers and one reported offline. The exact attached-question case, standard-user cold startup and cross-queue My Wave remain open. |
+
+### 2026-12-18 · Playback deadline experiment
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D188 | Implemented, live pending | Allow 30 s for Default, Wave and Liked within the existing protocol horizon. | In the D186 and D187 console logs the cold renderer exposed Play after 14.819 and 12.598 s, respectively. Both invoked Play and reached the 20 s request deadline without confirmation. Liked took 8.797 s in D186 and hit the deadline at 20.017 s in D187. The latter log has no Liked stage markers. The extra time tests the slow confirmation hypothesis without repeating playback commands. |
