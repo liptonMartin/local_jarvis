@@ -394,3 +394,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D177 | Accepted | Use an ordinary stderr file like the successful D175 probe. | D177 records the post-D176 client exit after 179 ms with 0x80000003, before window, renderer or Play. Match the successful probe ordinary stderr handle inside a per-request temporary directory. The 11 focused executor tests passed. Cold playback remains open. |
+
+### 2026-12-18 · Bound confirmed cold failure
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D178 | Accepted | Return unconfirmed once a nonzero initial process exit is followed by a startup snapshot after two seconds with zero target processes and sessions. | The direct owner test still exited at 197 ms with 0x80000003 after matching the stderr file handle. All subsequent snapshots remained empty. Avoid a full deadline wait in this case. The cause remains open. Do not repeat the same live command for diagnosis. |

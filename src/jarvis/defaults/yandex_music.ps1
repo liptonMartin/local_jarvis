@@ -353,6 +353,7 @@ function Invoke-Wave([switch]$Launch) {
     $readySince = 0
     $readyId = $null
     $nextSnapshotMs = 0
+    $launchFailed = $false
     $windowReady = !$Launch
     $windowHandle = [IntPtr]::Zero
     $windowSince = 0
@@ -361,6 +362,7 @@ function Invoke-Wave([switch]$Launch) {
             [Console]::Error.WriteLine('cold_process_exited')
             [Console]::Error.WriteLine(('cold_exit elapsed_ms={0} exit_code=0x{1:X8}' -f
                 $clock.ElapsedMilliseconds, $launchedProcess.ExitCode))
+            $launchFailed = $launchedProcess.ExitCode -ne 0
             $launchedProcess = $null
         }
         if (!$windowReady) {
@@ -397,9 +399,14 @@ function Invoke-Wave([switch]$Launch) {
             try {
                 $processes = @(Get-ClientProcesses $clientPath)
                 $windows = @($processes | Where-Object { $_.MainWindowHandle }).Count
+                $sessions = @(Get-Matches).Count
                 [Console]::Error.WriteLine(('cold_state elapsed_ms={0} processes={1} windows={2} sessions={3} document={4} play_ready={5}' -f
-                    $clock.ElapsedMilliseconds, $processes.Count, $windows, @(Get-Matches).Count,
+                    $clock.ElapsedMilliseconds, $processes.Count, $windows, $sessions,
                     [int]($null -ne $document), [int][bool]$buttonId))
+                if ($launchFailed -and $clock.ElapsedMilliseconds -ge 2000 -and
+                    $processes.Count -eq 0 -and $sessions -eq 0) {
+                    return 'unconfirmed'
+                }
             } catch {
                 [Console]::Error.WriteLine('cold_state_unavailable')
             }
