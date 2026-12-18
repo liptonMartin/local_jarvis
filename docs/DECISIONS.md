@@ -364,3 +364,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D172 | Accepted | Let the music adapter inherit the existing Windows console by removing CREATE_NO_WINDOW. | The owner's manual Start-Process with both qualified flags opened the window and reached application readiness. The owner closed it manually. The adapter had previously used a no-console PowerShell with redirected protocol streams. Removing the flag aligns console attachment with the successful manual launch while retaining the adapter protocol and sanitized environment. The focused executor suite passed 11 tests. Cold playback through the launcher remains unverified. |
+
+### 2026-12-18 · Capture cold startup state
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D173 | Accepted | Report the initial process exit code and periodic cold startup state through the bounded, allowlisted adapter diagnostics. | The same-console owner run still showed initial process exit before renderer readiness, no window and a 20,020.9 ms timeout. Record elapsed time, process and window counts, exact session count, document presence and Play readiness without copying arbitrary child output. The focused executor suite passed 11 tests including PowerShell state formatting and filtering. Cold acceptance remains open. |

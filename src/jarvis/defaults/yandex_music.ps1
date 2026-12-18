@@ -303,14 +303,19 @@ function Invoke-Wave([switch]$Launch) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $readySince = 0
     $readyId = $null
+    $nextSnapshotMs = 0
     while ((Get-RemainingMs) -gt 0) {
         if ($null -ne $launchedProcess -and $launchedProcess.HasExited) {
             [Console]::Error.WriteLine('cold_process_exited')
+            [Console]::Error.WriteLine(('cold_exit elapsed_ms={0} exit_code=0x{1:X8}' -f
+                $clock.ElapsedMilliseconds, $launchedProcess.ExitCode))
             $launchedProcess = $null
         }
         $buttonId = $null
+        $document = $null
         try {
-            $button = Get-WaveButton (Get-Document $clientPath -Restore)
+            $document = Get-Document $clientPath -Restore
+            $button = Get-WaveButton $document
             $pattern = $null
             if ($null -ne $button -and $button.Current.Name -ceq $playName -and
                 $button.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
@@ -318,6 +323,18 @@ function Invoke-Wave([switch]$Launch) {
             }
         } catch [System.Windows.Automation.ElementNotAvailableException] {
             # The startup view can be replaced between queries.
+        }
+        if ($Launch -and $clock.ElapsedMilliseconds -ge $nextSnapshotMs) {
+            try {
+                $processes = @(Get-ClientProcesses $clientPath)
+                $windows = @($processes | Where-Object { $_.MainWindowHandle }).Count
+                [Console]::Error.WriteLine(('cold_state elapsed_ms={0} processes={1} windows={2} sessions={3} document={4} play_ready={5}' -f
+                    $clock.ElapsedMilliseconds, $processes.Count, $windows, @(Get-Matches).Count,
+                    [int]($null -ne $document), [int][bool]$buttonId))
+            } catch {
+                [Console]::Error.WriteLine('cold_state_unavailable')
+            }
+            $nextSnapshotMs = $clock.ElapsedMilliseconds + 2000
         }
         if ($buttonId -and $buttonId -ceq $readyId) {
             if (($clock.ElapsedMilliseconds - $readySince) -ge 1000) { break }

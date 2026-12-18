@@ -22,6 +22,7 @@ class WindowsAdapterTests(unittest.TestCase):
             timeout=12,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+        self.assertRegex(result.stderr, rb"cold_state elapsed_ms=\d+ processes=0 windows=0 sessions=0 document=1 play_ready=[01]")
 
 
 class MusicProtocolTests(unittest.TestCase):
@@ -102,7 +103,12 @@ class MusicProtocolTests(unittest.TestCase):
 
     def test_cold_start_reports_only_known_markers_after_timeout(self):
         def timeout(*args, progress, **kwargs):
-            progress.write(b"unexpected error\r\ncold_launch_requested\r\n")
+            progress.write(
+                b"unexpected error\r\ncold_launch_requested\r\n"
+                b"cold_exit elapsed_ms=501 exit_code=0xC0000005\r\n"
+                b"cold_state elapsed_ms=2000 processes=0 windows=0 sessions=0 document=0 play_ready=0\r\n"
+                b"cold_exit elapsed_ms=501 exit_code=private-data\r\n"
+            )
             return MusicStatus.UNCONFIRMED
 
         diagnostics = []
@@ -116,7 +122,11 @@ class MusicProtocolTests(unittest.TestCase):
                 receipt_dir=Path(temporary), report=diagnostics.append,
             )
         self.assertEqual(status, MusicStatus.UNCONFIRMED)
-        self.assertEqual(diagnostics, ["cold_launch_requested"])
+        self.assertEqual(diagnostics, [
+            "cold_launch_requested",
+            "cold_exit elapsed_ms=501 exit_code=0xC0000005",
+            "cold_state elapsed_ms=2000 processes=0 windows=0 sessions=0 document=0 play_ready=0",
+        ])
 
     def test_expired_far_future_and_cancelled_requests_never_reserve_or_dispatch(self):
         with (

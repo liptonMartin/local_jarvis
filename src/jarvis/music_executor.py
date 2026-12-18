@@ -3,6 +3,7 @@
 import argparse
 import ctypes
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,13 @@ from .music import (
     now_ms,
     windows_process_environment,
 )
+
+COLD_START_DETAIL = re.compile(
+    r"cold_exit elapsed_ms=[0-9]{1,5} exit_code=0x[0-9A-F]{8}"
+    r"|cold_state elapsed_ms=[0-9]{1,5} processes=[0-9]{1,4} windows=[0-9]{1,4}"
+    r" sessions=[0-9]{1,4} document=[01] play_ready=[01]"
+)
+
 
 def _windows_powershell() -> Path:
     directory = ctypes.create_unicode_buffer(32768)
@@ -137,7 +145,7 @@ def handle_request(
         )
         progress.seek(0)
         for line in progress.read(4096).decode("ascii", errors="replace").splitlines():
-            if line in COLD_START_MARKERS:
+            if line in COLD_START_MARKERS or COLD_START_DETAIL.fullmatch(line):
                 report(line)
     return status
 
@@ -169,8 +177,10 @@ def main() -> int:
     status = handle_request(payload, request_id, deadline, cancelled,
                             receipt_dir=args.receipt_dir, report=reasons.append)
     response = {"request_id": request_id, "status": status}
-    if args.diagnostics and reasons:
-        response["reason"] = reasons[-1]
+    if args.diagnostics:
+        reason = next((reason for reason in reversed(reasons) if not COLD_START_DETAIL.fullmatch(reason)), None)
+        if reason is not None:
+            response["reason"] = reason
     sys.stdout.buffer.write(encode_message(response))
     sys.stdout.buffer.flush()
     return 0

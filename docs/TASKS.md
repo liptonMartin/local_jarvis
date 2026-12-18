@@ -243,6 +243,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Manual launch checkpoint · 2026-12-18.** D172 confirms that Start-Process with both qualified flags opened the player in the owner's regular PowerShell. The owner closed it manually. Removed the adapter no-console flag. The focused executor suite passed 11 tests. Next unchecked item is one owner-run cold voice command from the same regular PowerShell.
 
+**Cold startup diagnostics checkpoint · 2026-12-18.** D173 confirms initial process exit before renderer readiness even with the inherited console. Captures exit code and startup state every two seconds. The focused executor suite passed 11 tests. Next unchecked item is one owner-run cold request with the expanded session log.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

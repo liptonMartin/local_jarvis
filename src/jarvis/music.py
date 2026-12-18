@@ -39,7 +39,7 @@ WINDOWS_PROCESS_ENV = frozenset({
 
 COLD_START_MARKERS = frozenset({
     "cold_launch_requested", "cold_process_started",
-    "cold_renderer_ready", "cold_play_invoked", "cold_process_exited",
+    "cold_renderer_ready", "cold_play_invoked", "cold_process_exited", "cold_state_unavailable",
 })
 
 BROKER_DIAGNOSTICS = COLD_START_MARKERS | frozenset({
