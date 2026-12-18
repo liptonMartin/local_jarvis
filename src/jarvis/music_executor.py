@@ -130,23 +130,20 @@ def handle_request(
     scratch = directory / "_adapter_tmp"
     try:
         scratch.mkdir(exist_ok=True)
+        # Match the launch probe's ordinary stderr handle on Windows.
+        with tempfile.TemporaryDirectory(prefix="adapter-", dir=scratch) as temporary:
+            with (Path(temporary) / "stderr").open("w+b") as progress:
+                status = _invoke_adapter(
+                    payload, request_id, deadline_ms, cancelled, report,
+                    scratch=scratch, progress=progress,
+                )
+                progress.seek(0)
+                for line in progress.read(4096).decode("ascii", errors="replace").splitlines():
+                    if line in COLD_START_MARKERS or COLD_START_DETAIL.fullmatch(line):
+                        report(line)
     except OSError:
         report("adapter_precondition")
-        return MusicStatus.UNAVAILABLE
-    try:
-        progress = tempfile.TemporaryFile(dir=scratch)
-    except OSError:
-        report("adapter_precondition")
-        return MusicStatus.UNAVAILABLE
-    with progress:
-        status = _invoke_adapter(
-            payload, request_id, deadline_ms, cancelled, report,
-            scratch=scratch, progress=progress,
-        )
-        progress.seek(0)
-        for line in progress.read(4096).decode("ascii", errors="replace").splitlines():
-            if line in COLD_START_MARKERS or COLD_START_DETAIL.fullmatch(line):
-                report(line)
+        return MusicStatus.UNCONFIRMED
     return status
 
 

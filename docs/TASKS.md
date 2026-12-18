@@ -251,6 +251,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Native window readiness checkpoint · 2026-12-18.** D176 records all four D175 controls opening a window in 223–225 ms. Cold Wave now waits for a stable native window before UI Automation. All 11 focused executor tests passed. The next unchecked item is one owner-run cold voice request with window, renderer and playback milestones.
 
+**Stderr checkpoint · 2026-12-18.** D177 records the post-D176 client exit after 179 ms with 0x80000003, before window, renderer or Play. Match the successful probe ordinary stderr handle inside a per-request temporary directory. The 11 focused executor tests passed. Cold playback remains open. Next unchecked item: owner-run direct cold executor control.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)

@@ -388,3 +388,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D176 | Accepted | Require the same native client window handle to remain visible to Windows for one second before loading or querying UI Automation on cold Wave startup. | All four D175 owner controls opened a window in 223–225 ms, including the filtered and piped combination. Those controls did not query UI Automation. The production startup queried it while the window was still forming. Defer that work and preserve the stable Play control and exact playback confirmation within the existing request deadline. The focused executor suite passed 11 tests, including verification that native window polling precedes UI Automation. A causal link to the breakpoint and cold playback remain unverified until the next owner run. |
+
+### 2026-12-18 · Match the successful stderr handle
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D177 | Accepted | Use an ordinary stderr file like the successful D175 probe. | D177 records the post-D176 client exit after 179 ms with 0x80000003, before window, renderer or Play. Match the successful probe ordinary stderr handle inside a per-request temporary directory. The 11 focused executor tests passed. Cold playback remains open. |
