@@ -1,3 +1,4 @@
+import asyncio
 import subprocess
 import sys
 import tempfile
@@ -7,7 +8,7 @@ from threading import Event
 from unittest.mock import ANY, patch
 
 from jarvis import music_executor
-from jarvis.music import MusicAction, MusicStatus, decode_request, decode_status, encode_message, now_ms
+from jarvis.music import MusicAction, MusicStatus, decode_request, decode_status, encode_message, execute_music, now_ms
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows PowerShell adapter")
@@ -131,3 +132,40 @@ class MusicProtocolTests(unittest.TestCase):
             finally:
                 if broker.poll() is None:
                     broker.kill()
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows music routing")
+class VoiceMusicWorkerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_voice_request_reports_a_blocked_receipt_without_spawning_a_broker(self):
+        diagnostics = []
+        with tempfile.TemporaryDirectory() as temporary:
+            blocked = Path(temporary) / "file"
+            blocked.touch()
+            with patch.object(asyncio, "create_subprocess_exec") as spawn:
+                result = await execute_music(
+                    MusicAction.DEFAULT, receipt_dir=blocked, report=diagnostics.append,
+                )
+        self.assertEqual(result, MusicStatus.UNAVAILABLE)
+        self.assertEqual(diagnostics, ["receipt_unavailable"])
+        spawn.assert_not_called()
+
+    async def test_escape_revokes_the_same_request(self):
+        entered = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        revoked = Event()
+
+        def handle(request, request_id, deadline, cancelled, **options):
+            loop.call_soon_threadsafe(entered.set)
+            if cancelled.wait(2):
+                revoked.set()
+            return MusicStatus.UNCONFIRMED
+
+        with patch.object(music_executor, "handle_request", side_effect=handle) as worker:
+            task = asyncio.create_task(execute_music(MusicAction.DEFAULT))
+            await asyncio.wait_for(entered.wait(), timeout=2)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+
+        self.assertTrue(revoked.is_set())
+        worker.assert_called_once()

@@ -220,6 +220,8 @@ Chat H · Codex Harness · 6.2 Sol · Medium
 
 **Executor checkpoint · 2026-12-18.** D161 addresses the early unavailable result from the normal launcher. `python -B -X utf8 -m unittest discover -s tests` passed 156 tests. The actual broker process using the same S1 Python executable returned `receipt_unavailable` with a blocked test path and dispatched nothing. `git diff --check` passed. The updated normal voice-to-player path still awaits the owner run.
 
+**Broker startup checkpoint · 2026-12-18.** D162 replaces the Python broker process in the voice route after two observed broker_spawn failures. `python -B -X utf8 -m unittest discover -s tests` passed 158 tests, including cancellation of the worker and rejection of a blocked receipt without a broker subprocess. Silent adapter inspection found one exact Paused Yandex session and one competing session. The corrected voice-to-player result is the next unchecked item.
+
 **Local wake checkpoint · 2026-12-18.** D156 landed in the normal voice CLI. `python -B -X utf8 -m unittest discover -s tests -p test_voice.py` passed 17 tests using the base checkout's S0/S1 dependencies. The real Piper Denis CPU model rendered all eight replies into 1,018,712 PCM bytes in memory. No device was opened. Next unchecked item is music routing and acknowledgement.
 
 **Design checkpoint · 2026-12-18.** D150 at `5b1cd16` remains the executor baseline. The approved plan and criteria passed `git diff --check`. No live tests or runtime changes in this design round. Next unchecked item is local Piper replies and offline voice routing. [Next prompt](CHATS.md#chat-h--second-release-implementation)
