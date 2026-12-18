@@ -376,3 +376,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D174 | Accepted | Keep cold acceptance open and treat the next investigation as a client startup failure in the adapter process context. | The fresh owner log shows the initial client exiting after 181 ms with 0x80000003 (STATUS_BREAKPOINT). All snapshots through 18.811 s show zero target processes, windows, sessions and no Play control. The adapter timed out at 20.022 s. The owner previously opened the same executable and flags manually, and the current direct executor reproduced the failure without voice. No matching Windows Application event or Crashpad dump was found during the read-only check. The code identifies the kind of exception, but not the client component or trigger. No additional repeat of the same voice command is needed for this finding. |
+
+### 2026-12-18 · Isolate client launch context
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D175 | Accepted | Add a window-only control that varies terminal versus filtered environment and inherited versus redirected standard streams while reusing the verified executable, working directory and flags. | D174 isolated a client breakpoint before playback. The four controls produce a small status record with an exit code, if observed, and elapsed time. They refuse to launch over an existing target process or media session. The probe never invokes a playback control. The owner closes each successful window normally before the next case. The focused executor suite passed 11 tests, including simulated window success and breakpoint exit. |

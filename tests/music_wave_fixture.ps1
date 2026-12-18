@@ -226,3 +226,34 @@ Assert-Equal (Invoke-Request 'resume') 'playing'
 Assert-Equal $resumes 1
 Assert-Equal $launches 3
 Assert-Equal $invocations 2
+
+# The launch-only probe must report the window or early exit without invoking Play.
+function Initialize-Media {}
+function Start-VerifiedClient($path) {
+    Assert-Equal $path (Get-Handler)
+    $script:probeStarted = $true
+    return [pscustomobject]@{ HasExited = $script:probeExits; ExitCode = -2147483645 }
+}
+function Get-ClientProcesses($path) {
+    if ($script:probeStarted -and !$script:probeExits) {
+        return [pscustomobject]@{ MainWindowHandle = 1 }
+    }
+}
+
+$LaunchProbeReport = [IO.Path]::GetTempFileName()
+try {
+    $probeStarted = $false
+    $probeExits = $false
+    Invoke-LaunchProbe
+    $probeResult = Get-Content -LiteralPath $LaunchProbeReport -Raw | ConvertFrom-Json
+    Assert-Equal $probeResult.status 'window_open'
+
+    $probeStarted = $false
+    $probeExits = $true
+    Invoke-LaunchProbe
+    $probeResult = Get-Content -LiteralPath $LaunchProbeReport -Raw | ConvertFrom-Json
+    Assert-Equal $probeResult.status 'process_exited'
+    Assert-Equal $probeResult.exit_code '0x80000003'
+} finally {
+    Remove-Item -LiteralPath $LaunchProbeReport
+}

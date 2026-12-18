@@ -1,4 +1,4 @@
-﻿param([switch]$Inspect)
+﻿param([switch]$Inspect, [string]$LaunchProbeReport)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -287,13 +287,57 @@ function Resume-CurrentWave([string]$priorTrack) {
     return (Resume-Track $priorTrack)
 }
 
+function Start-VerifiedClient($path) {
+    Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path) -ArgumentList $rendererFlags -PassThru
+}
+
+function Invoke-LaunchProbe {
+    $result = [ordered]@{ status = 'preflight_failed'; exit_code = $null; elapsed_ms = $null }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $deadline = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 10000
+    try {
+        $path = Get-Handler
+        if ($path) {
+            Initialize-Media
+            if (@(Get-ClientProcesses $path).Count -ne 0 -or @(Get-Matches).Count -ne 0) {
+                $result.status = 'client_already_running'
+            } else {
+                $result.status = 'launch_failed'
+                $process = Start-VerifiedClient $path
+                $result.status = 'window_timeout'
+                do {
+                    if ($process.HasExited -and $null -eq $result.exit_code) {
+                        $result.exit_code = '0x{0:X8}' -f $process.ExitCode
+                    }
+                    $targets = @(Get-ClientProcesses $path)
+                    if (@($targets | Where-Object { $_.MainWindowHandle }).Count -gt 0) {
+                        $result.status = 'window_open'
+                        break
+                    }
+                    if ($null -ne $result.exit_code -and $result.exit_code -ne '0x00000000' -and $targets.Count -eq 0) {
+                        $result.status = 'process_exited'
+                        break
+                    }
+                    if ((Get-RemainingMs) -le 150) { break }
+                    Wait-Poll
+                } while ((Get-RemainingMs) -gt 0)
+            }
+        }
+    } catch {
+        $result.hresult = '0x{0:X8}' -f $_.Exception.HResult
+    } finally {
+        $result.elapsed_ms = $clock.ElapsedMilliseconds
+        [IO.File]::WriteAllText($LaunchProbeReport, (ConvertTo-Json -Compress -InputObject $result))
+    }
+}
+
 function Invoke-Wave([switch]$Launch) {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     if ($Launch) {
         Assert-Time
         $script:dispatched = $true
         [Console]::Error.WriteLine('cold_launch_requested')
-        $launchedProcess = Start-Process -FilePath $clientPath -WorkingDirectory (Split-Path -Parent $clientPath) -ArgumentList $rendererFlags -PassThru
+        $launchedProcess = Start-VerifiedClient $clientPath
         [Console]::Error.WriteLine('cold_process_started')
     } elseif ($null -eq (Open-WavePage)) {
         return 'unavailable'
@@ -445,6 +489,11 @@ function Invoke-Request($action) {
         if ($priorTrack) { return (Resume-CurrentWave $priorTrack) }
     }
     return (Invoke-Wave -Launch:(!$running))
+}
+
+if ($LaunchProbeReport) {
+    Invoke-LaunchProbe
+    exit
 }
 
 if ($Inspect) {
