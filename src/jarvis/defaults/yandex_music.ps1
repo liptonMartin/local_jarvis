@@ -171,12 +171,17 @@ function Wait-Playback(
     return $false
 }
 
-function Get-Document($path, [switch]$Restore) {
+function Get-ClientWindow($path) {
     $windows = @(Get-ClientProcesses $path | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero })
-    if ($windows.Count -ne 1) { return }
-    $handle = $windows[0].MainWindowHandle
+    if ($windows.Count -eq 1) { return $windows[0] }
+}
+
+function Get-Document($path, [switch]$Restore) {
+    $process = Get-ClientWindow $path
+    if ($null -eq $process) { return }
+    $handle = $process.MainWindowHandle
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    if ($window.Current.ProcessId -ne $windows[0].Id -or $window.Current.ClassName -cne 'Chrome_WidgetWin_1') {
+    if ($window.Current.ProcessId -ne $process.Id -or $window.Current.ClassName -cne 'Chrome_WidgetWin_1') {
         return
     }
     if ([JarvisMusicWindows]::IsIconic($handle)) {
@@ -332,15 +337,15 @@ function Invoke-LaunchProbe {
 }
 
 function Invoke-Wave([switch]$Launch) {
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     if ($Launch) {
         Assert-Time
         $script:dispatched = $true
         [Console]::Error.WriteLine('cold_launch_requested')
         $launchedProcess = Start-VerifiedClient $clientPath
         [Console]::Error.WriteLine('cold_process_started')
-    } elseif ($null -eq (Open-WavePage)) {
-        return 'unavailable'
+    } else {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        if ($null -eq (Open-WavePage)) { return 'unavailable' }
     }
 
     # The renderer can expose Play before startup has settled.
@@ -348,6 +353,9 @@ function Invoke-Wave([switch]$Launch) {
     $readySince = 0
     $readyId = $null
     $nextSnapshotMs = 0
+    $windowReady = !$Launch
+    $windowHandle = [IntPtr]::Zero
+    $windowSince = 0
     while ((Get-RemainingMs) -gt 0) {
         if ($null -ne $launchedProcess -and $launchedProcess.HasExited) {
             [Console]::Error.WriteLine('cold_process_exited')
@@ -355,15 +363,32 @@ function Invoke-Wave([switch]$Launch) {
                 $clock.ElapsedMilliseconds, $launchedProcess.ExitCode))
             $launchedProcess = $null
         }
+        if (!$windowReady) {
+            # Observe native window state before attaching UI Automation to the new renderer.
+            $targetWindow = Get-ClientWindow $clientPath
+            $handle = if ($null -eq $targetWindow) { [IntPtr]::Zero } else { $targetWindow.MainWindowHandle }
+            if ($handle -ne $windowHandle) {
+                $windowHandle = $handle
+                $windowSince = $clock.ElapsedMilliseconds
+            }
+            $windowReady = $windowHandle -ne [IntPtr]::Zero -and
+                ($clock.ElapsedMilliseconds - $windowSince) -ge 1000
+            if ($windowReady) {
+                [Console]::Error.WriteLine('cold_window_stable')
+                Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+            }
+        }
         $buttonId = $null
         $document = $null
         try {
-            $document = Get-Document $clientPath -Restore
-            $button = Get-WaveButton $document
-            $pattern = $null
-            if ($null -ne $button -and $button.Current.Name -ceq $playName -and
-                $button.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-                $buttonId = $button.GetRuntimeId() -join ','
+            if ($windowReady) {
+                $document = Get-Document $clientPath -Restore
+                $button = Get-WaveButton $document
+                $pattern = $null
+                if ($null -ne $button -and $button.Current.Name -ceq $playName -and
+                    $button.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+                    $buttonId = $button.GetRuntimeId() -join ','
+                }
             }
         } catch [System.Windows.Automation.ElementNotAvailableException] {
             # The startup view can be replaced between queries.

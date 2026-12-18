@@ -34,9 +34,18 @@ function Start-Process($FilePath, $WorkingDirectory, $ArgumentList, [switch]$Pas
     Assert-Equal ($ArgumentList -join ' ') '--enable-features=UiaProvider --force-renderer-accessibility=complete'
     Assert-Equal $PassThru.IsPresent $true
     $script:launches++
+    $script:coldWindowChecks = 0
     return [pscustomobject]@{ HasExited = $false }
 }
+function Get-ClientWindow($path) {
+    $script:coldWindowChecks++
+    return [pscustomobject]@{ MainWindowHandle = [IntPtr]1 }
+}
+
 function Get-Document($path, [switch]$Restore) {
+    if ($script:launches -gt 0 -and !$script:running -and $Restore) {
+        Assert-Equal ($script:coldWindowChecks -ge 3) $true
+    }
     if ($script:documentDelay -gt 0) {
         $script:documentDelay--
         return

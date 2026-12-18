@@ -382,3 +382,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D175 | Accepted | Add a window-only control that varies terminal versus filtered environment and inherited versus redirected standard streams while reusing the verified executable, working directory and flags. | D174 isolated a client breakpoint before playback. The four controls produce a small status record with an exit code, if observed, and elapsed time. They refuse to launch over an existing target process or media session. The probe never invokes a playback control. The owner closes each successful window normally before the next case. The focused executor suite passed 11 tests, including simulated window success and breakpoint exit. |
+
+### 2026-12-18 · Defer cold UI Automation
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D176 | Accepted | Require the same native client window handle to remain visible to Windows for one second before loading or querying UI Automation on cold Wave startup. | All four D175 owner controls opened a window in 223–225 ms, including the filtered and piped combination. Those controls did not query UI Automation. The production startup queried it while the window was still forming. Defer that work and preserve the stable Play control and exact playback confirmation within the existing request deadline. The focused executor suite passed 11 tests, including verification that native window polling precedes UI Automation. A causal link to the breakpoint and cold playback remain unverified until the next owner run. |

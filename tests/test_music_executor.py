@@ -22,7 +22,8 @@ class WindowsAdapterTests(unittest.TestCase):
             timeout=12,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-        self.assertRegex(result.stderr, rb"cold_state elapsed_ms=\d+ processes=0 windows=0 sessions=0 document=1 play_ready=[01]")
+        self.assertIn(b"cold_window_stable", result.stderr)
+        self.assertRegex(result.stderr, rb"cold_state elapsed_ms=\d+ processes=0 windows=0 sessions=0 document=[01] play_ready=[01]")
 
 
 class MusicProtocolTests(unittest.TestCase):
