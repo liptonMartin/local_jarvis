@@ -249,20 +249,29 @@ function Get-ClientProcesses($path) {
     }
 }
 
-$LaunchProbeReport = [IO.Path]::GetTempFileName()
-try {
-    $probeStarted = $false
-    $probeExits = $false
-    Invoke-LaunchProbe
-    $probeResult = Get-Content -LiteralPath $LaunchProbeReport -Raw | ConvertFrom-Json
-    Assert-Equal $probeResult.status 'window_open'
+function Get-ClientWindow($path) { Get-ClientProcesses $path }
 
-    $probeStarted = $false
-    $probeExits = $true
-    Invoke-LaunchProbe
-    $probeResult = Get-Content -LiteralPath $LaunchProbeReport -Raw | ConvertFrom-Json
-    Assert-Equal $probeResult.status 'process_exited'
-    Assert-Equal $probeResult.exit_code '0x80000003'
-} finally {
-    Remove-Item -LiteralPath $LaunchProbeReport
+$launchProbe = [ordered]@{
+    status = 'preflight_failed'; exit_code = $null
+    first_window_ms = $null; observed_ms = $null
 }
+$probeStarted = $false
+$probeExits = $false
+Invoke-LaunchProbe
+Assert-Equal $launchProbe.status 'window_stable'
+Assert-Equal ($launchProbe.observed_ms -ge 3000) $true
+
+$probeStarted = $false
+$probeExits = $true
+$ProbeExecutorPath = $true
+$session = $null
+$beforeProbeInvocations = $invocations
+Assert-Equal (Invoke-Request 'default') 'unconfirmed'
+Assert-Equal $launchProbe.status 'process_exited'
+Assert-Equal $launchProbe.exit_code '0x80000003'
+Assert-Equal $invocations $beforeProbeInvocations
+
+$session = $fixtureSession
+Assert-Equal (Invoke-Request 'default') 'unavailable'
+Assert-Equal $launchProbe.status 'ineligible_probe'
+Assert-Equal $invocations $beforeProbeInvocations

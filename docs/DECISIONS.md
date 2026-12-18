@@ -400,3 +400,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D178 | Accepted | Return unconfirmed once a nonzero initial process exit is followed by a startup snapshot after two seconds with zero target processes and sessions. | The direct owner test still exited at 197 ms with 0x80000003 after matching the stderr file handle. All subsequent snapshots remained empty. Avoid a full deadline wait in this case. The cause remains open. Do not repeat the same live command for diagnosis. |
+
+### 2026-12-18 · Compare sustained windows before Play
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D179 | Accepted | Require three seconds of a stable native window in both launch controls. Add an executor-path control with the normal JSON request, mutex, media initialization order and cold launch, stopping before UI Automation or Play. | Read-only file metadata shows the client main.log last changed at the successful manual close at 11:54:40. No matching recent Windows Application failure event was found. The four D175 results proved only first window observation, not survival after it. Use the same monitor and filtered, piped environment for the two controls. The CLI help and 11 focused tests passed, including a stable window and guarded executor-only exit without a playback call. The owner runs the comparison. |

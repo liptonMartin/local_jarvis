@@ -7,8 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from uuid import uuid4
 
-from jarvis.music import windows_process_environment
+from jarvis.music import encode_message, now_ms, windows_process_environment
 from jarvis.music_executor import _windows_powershell
 
 
@@ -17,7 +18,10 @@ def main() -> int:
     parser.add_argument("environment", choices=("terminal", "filtered"))
     parser.add_argument("streams", choices=("console", "piped"))
     parser.add_argument("--setup-root", required=True, type=Path)
+    parser.add_argument("--executor-path", action="store_true")
     args = parser.parse_args()
+    if args.executor_path and args.streams != "piped":
+        parser.error("--executor-path requires piped streams.")
     if sys.platform != "win32":
         parser.error("This probe requires Windows.")
 
@@ -32,6 +36,12 @@ def main() -> int:
             str(_windows_powershell()), "-NoLogo", "-NoProfile", "-NonInteractive",
             "-File", str(adapter), "-LaunchProbeReport", str(report),
         ]
+        payload = None
+        if args.executor_path:
+            command.append("-ProbeExecutorPath")
+            payload = encode_message({
+                "request_id": uuid4().hex, "action": "default", "deadline_ms": now_ms() + 10_000,
+            })
         environment = windows_process_environment() if args.environment == "filtered" else dict(os.environ)
         environment["JARVIS_ADAPTER_SCRATCH"] = str(scratch)
         with (scratch / "stderr").open("w+b") as stderr:
@@ -41,7 +51,7 @@ def main() -> int:
             )
             with subprocess.Popen(command, env=environment, **streams) as adapter_process:
                 try:
-                    adapter_process.communicate(timeout=13)
+                    adapter_process.communicate(payload, timeout=13)
                 except subprocess.TimeoutExpired:
                     if adapter_process.poll() is None:
                         adapter_process.kill()
@@ -50,7 +60,8 @@ def main() -> int:
                 json.loads(report.read_text(encoding="utf-8"))
                 if report.is_file() else {"status": "no_probe_report"}
             )
-        print(json.dumps({"environment": args.environment, "streams": args.streams, **result}))
+        route = "executor" if args.executor_path else "probe"
+        print(json.dumps({"environment": args.environment, "streams": args.streams, "route": route, **result}))
     return 0
 
 

@@ -4,10 +4,10 @@
 
 **Evidence.** Two-turn resume is live-verified (D163). Attached default routing and acknowledgement at 891.2 ms are verified, but attached playback is open (D165). On a closed client, the current adapter launches Yandex Music and the process exits after 181 ms with STATUS_BREAKPOINT. No window or session follows (D174). A current direct executor run also failed. The historical executor returned unavailable, while manual Start-Process with the same flags opened a window that the owner closed (D170–D172).
 
-**Current checkpoint.** D178 confirms the direct executor still exits at 197 ms with 0x80000003 after matching the probe stderr handle. The adapter now stops waiting after the first snapshot past two seconds when the initial process exited with an error and no target process or session exists. The 11 focused tests passed.
+**Current checkpoint.** D178 confirmed the direct executor exit at 197 ms with 0x80000003. D179 found that the client main.log last changed at 11:54:40, during the successful manual run. Earlier control results confirmed first window observation only. The new tool compares a three-second stable window in the original control and the executor preflight, with no UI Automation or playback. CLI help and 11 focused tests passed.
 
-**Next.** Identify the client startup exception trigger under the executor. Reuse the existing live evidence. Cold playback and second-release acceptance remain open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
+**Next.** Owner runs the two filtered/piped window-only controls from the same terminal, closing the client fully in between. Compare initial window time, sustained window and exit code. Cold playback and second-release acceptance remain open. Stay in Chat H, Codex Harness, 6.2 Sol at Medium if available.
 
 ```text
-Продолжи D178. Используй прямой лог с выходом 0x80000003 через 197 мс. Найди источник исключения по новому диагностическому признаку, не повторяя тот же голосовой прогон.
+Сделал две проверки D179 без Play. Вот JSON для probe и executor: […]. Сравни, появляется ли окно и держится ли оно три секунды. Продолжи диагностику по результату.
 ```

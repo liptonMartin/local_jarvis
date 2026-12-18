@@ -1,4 +1,4 @@
-﻿param([switch]$Inspect, [string]$LaunchProbeReport)
+﻿param([switch]$Inspect, [string]$LaunchProbeReport, [switch]$ProbeExecutorPath)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -296,43 +296,54 @@ function Start-VerifiedClient($path) {
     Start-Process -FilePath $path -WorkingDirectory (Split-Path -Parent $path) -ArgumentList $rendererFlags -PassThru
 }
 
-function Invoke-LaunchProbe {
-    $result = [ordered]@{ status = 'preflight_failed'; exit_code = $null; elapsed_ms = $null }
+function Watch-LaunchProbeWindow($process, $path, $result) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
+    $handle = [IntPtr]::Zero
+    $visibleSince = 0
+    $result.status = 'window_timeout'
+    do {
+        if ($process.HasExited -and $null -eq $result.exit_code) {
+            $result.exit_code = '0x{0:X8}' -f $process.ExitCode
+        }
+        $window = Get-ClientWindow $path
+        $current = if ($window) { $window.MainWindowHandle } else { [IntPtr]::Zero }
+        if ($current -ne $handle) {
+            $handle = $current
+            $visibleSince = $clock.ElapsedMilliseconds
+            if ($handle -ne [IntPtr]::Zero -and $null -eq $result.first_window_ms) {
+                $result.first_window_ms = $visibleSince
+            }
+        }
+        if ($handle -ne [IntPtr]::Zero -and ($clock.ElapsedMilliseconds - $visibleSince) -ge 3000) {
+            $result.status = 'window_stable'
+            break
+        }
+        if ($result.exit_code -and $result.exit_code -ne '0x00000000' -and
+            @(Get-ClientProcesses $path).Count -eq 0) {
+            $result.status = 'process_exited'
+            break
+        }
+        if ((Get-RemainingMs) -le 150) { break }
+        Wait-Poll
+    } while ((Get-RemainingMs) -gt 0)
+    $result.observed_ms = $clock.ElapsedMilliseconds
+}
+
+function Invoke-LaunchProbe {
     $deadline = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 10000
     try {
         $path = Get-Handler
-        if ($path) {
-            Initialize-Media
-            if (@(Get-ClientProcesses $path).Count -ne 0 -or @(Get-Matches).Count -ne 0) {
-                $result.status = 'client_already_running'
-            } else {
-                $result.status = 'launch_failed'
-                $process = Start-VerifiedClient $path
-                $result.status = 'window_timeout'
-                do {
-                    if ($process.HasExited -and $null -eq $result.exit_code) {
-                        $result.exit_code = '0x{0:X8}' -f $process.ExitCode
-                    }
-                    $targets = @(Get-ClientProcesses $path)
-                    if (@($targets | Where-Object { $_.MainWindowHandle }).Count -gt 0) {
-                        $result.status = 'window_open'
-                        break
-                    }
-                    if ($null -ne $result.exit_code -and $result.exit_code -ne '0x00000000' -and $targets.Count -eq 0) {
-                        $result.status = 'process_exited'
-                        break
-                    }
-                    if ((Get-RemainingMs) -le 150) { break }
-                    Wait-Poll
-                } while ((Get-RemainingMs) -gt 0)
-            }
+        if (!$path) { return }
+        Initialize-Media
+        if (@(Get-ClientProcesses $path).Count -ne 0 -or @(Get-Matches).Count -ne 0) {
+            $launchProbe.status = 'client_already_running'
+            return
         }
+        $launchProbe.status = 'launch_failed'
+        $process = Start-VerifiedClient $path
+        Watch-LaunchProbeWindow $process $path $launchProbe
     } catch {
-        $result.hresult = '0x{0:X8}' -f $_.Exception.HResult
-    } finally {
-        $result.elapsed_ms = $clock.ElapsedMilliseconds
-        [IO.File]::WriteAllText($LaunchProbeReport, (ConvertTo-Json -Compress -InputObject $result))
+        $launchProbe.hresult = '0x{0:X8}' -f $_.Exception.HResult
     }
 }
 
@@ -341,8 +352,13 @@ function Invoke-Wave([switch]$Launch) {
         Assert-Time
         $script:dispatched = $true
         [Console]::Error.WriteLine('cold_launch_requested')
+        if ($ProbeExecutorPath) { $launchProbe.status = 'launch_failed' }
         $launchedProcess = Start-VerifiedClient $clientPath
         [Console]::Error.WriteLine('cold_process_started')
+        if ($ProbeExecutorPath) {
+            Watch-LaunchProbeWindow $launchedProcess $clientPath $launchProbe
+            return 'unconfirmed'
+        }
     } else {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
         if ($null -eq (Open-WavePage)) { return 'unavailable' }
@@ -485,6 +501,10 @@ function Resume-Track([string]$priorTrack) {
 
 function Invoke-Request($action) {
     $session = Get-Session
+    if ($ProbeExecutorPath -and ($action -ne 'default' -or $null -ne $session)) {
+        $launchProbe.status = 'ineligible_probe'
+        return 'unavailable'
+    }
     if ($action -eq 'next') {
         if (!(Test-Playing $session) -or !$session.GetPlaybackInfo().Controls.IsNextEnabled) { return 'unavailable' }
         $priorTrack = Get-Track $session
@@ -515,6 +535,10 @@ function Invoke-Request($action) {
     if (!$clientPath) { return 'unavailable' }
     if ($action -eq 'liked') { return (Invoke-Liked) }
     $running = @(Get-ClientProcesses $clientPath).Count -gt 0
+    if ($ProbeExecutorPath -and $running) {
+        $launchProbe.status = 'client_already_running'
+        return 'unavailable'
+    }
     if (!$running -and @(Get-Matches).Count -ne 0) { return 'unavailable' }
     if ($action -eq 'wave' -and $running) {
         $priorTrack = Get-Track $session
@@ -523,9 +547,17 @@ function Invoke-Request($action) {
     return (Invoke-Wave -Launch:(!$running))
 }
 
+if ($ProbeExecutorPath -and (!$LaunchProbeReport -or $Inspect)) { exit 2 }
 if ($LaunchProbeReport) {
-    Invoke-LaunchProbe
-    exit
+    $launchProbe = [ordered]@{
+        status = 'preflight_failed'; exit_code = $null
+        first_window_ms = $null; observed_ms = $null
+    }
+    if (!$ProbeExecutorPath) {
+        Invoke-LaunchProbe
+        [IO.File]::WriteAllText($LaunchProbeReport, (ConvertTo-Json -Compress -InputObject $launchProbe))
+        exit
+    }
 }
 
 if ($Inspect) {
@@ -602,9 +634,13 @@ try {
         }
     }
 } catch {
+    if ($ProbeExecutorPath) { $launchProbe.hresult = '0x{0:X8}' -f $_.Exception.HResult }
     if ($dispatched) { $status = 'unconfirmed' }
 } finally {
     if ($held) { $mutex.ReleaseMutex() }
     if ($null -ne $mutex) { $mutex.Dispose() }
+}
+if ($ProbeExecutorPath) {
+    [IO.File]::WriteAllText($LaunchProbeReport, (ConvertTo-Json -Compress -InputObject $launchProbe))
 }
 ConvertTo-Json -Compress -InputObject ([ordered]@{ request_id = $requestId; status = $status })

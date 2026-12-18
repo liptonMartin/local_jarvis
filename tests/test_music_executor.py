@@ -19,7 +19,7 @@ class WindowsAdapterTests(unittest.TestCase):
             [str(music_executor._windows_powershell()), "-NoProfile", "-NonInteractive",
              "-File", str(fixture)],
             capture_output=True,
-            timeout=12,
+            timeout=16,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         self.assertIn(b"cold_window_stable", result.stderr)
