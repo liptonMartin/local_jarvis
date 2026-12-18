@@ -358,3 +358,9 @@ Append dated decisions, including technical choices made by the agent. Keep hist
 | ID | Status | Decision | Reason and consequences |
 | --- | --- | --- | --- |
 | D171 | Accepted | Use a manual Start-menu launch as the next control, then compare the qualified launch flags if plain launch works. | The owner-run historical 5b1cd16 executor returned unavailable. Its coarse result does not identify whether it reached launch. Read-only Windows inspection verified build 5.132.0.r22696840 and zero target sessions or processes. No matching recent Application Error, Windows Error Reporting or hang event was found. Cold acceptance remains open. |
+
+### 2026-12-18 · Inherit the launcher console
+
+| ID | Status | Decision | Reason and consequences |
+| --- | --- | --- | --- |
+| D172 | Accepted | Let the music adapter inherit the existing Windows console by removing CREATE_NO_WINDOW. | The owner's manual Start-Process with both qualified flags opened the window and reached application readiness. The owner closed it manually. The adapter had previously used a no-console PowerShell with redirected protocol streams. Removing the flag aligns console attachment with the successful manual launch while retaining the adapter protocol and sanitized environment. The focused executor suite passed 11 tests. Cold playback through the launcher remains unverified. |
